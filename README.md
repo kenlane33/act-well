@@ -29,6 +29,7 @@ Not affiliated with ACT, Inc. ACT® is their registered trademark. All passages 
 
 | Host | What to do |
 | --- | --- |
+| Cloudflare | In Workers & Pages, create an application and import this repository. Build command `bun run build`, deploy command `npx wrangler deploy`. `wrangler.jsonc` holds the rest. To deploy from your PC instead, run `bun run build`, then `bunx wrangler deploy`. |
 | Vercel or Netlify | Import the repository. Build command `bun run build`, output folder `dist`. |
 | GitHub Pages | In Settings, Pages, set Source to GitHub Actions. Then run "Publish to GitHub Pages" in the Actions tab. |
 
@@ -36,7 +37,7 @@ Once it has its own web address, the Save screen also shows a QR code that opens
 
 ## How it plays
 
-- **Eleven halls in five shrines.** English 3, Math 3, Reading 2, Science 2, Writing 1. That is 39 chambers and 77 questions.
+- **Eleven halls in five shrines.** English 3, Math 3, Reading 2, Science 2, Writing 1. That is 39 chambers and 165 questions.
 - **A chamber** opens with a puzzle. Solve it by hand, and the rule appears afterwards as a codex page.
 - **Stuck?** Every round has three hints: a nudge, the method, then the answer.
 - **A duel** ends each hall with five ACT-style questions, drawn from fifteen. Missed and unseen ones come first. *Tap* if you are unsure. *Pounce* if you are certain: it pays double and costs double. Missed questions come back before the duel ends.
