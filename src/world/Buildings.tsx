@@ -145,7 +145,7 @@ export function Tent() {
   return <><Particles kind="sparkle" n={34} r={3.4} d={2.4} h={4.6} c={['#ffd98a', '#ff9ab8']} position={[0, 0.8, 1]} /><Model of={build('tentbase', k => { k.add('cyl', [2.3, 2.5, 0.24, 28], '#c9a27a', [0, 0.05, 0]); k.ring(2.35, 0.14, 26, 0.26, 0.26, '#b98a60'); k.add('cyl', [0.05, 0.05, 0.9, 8], '#8a5636', [0, 4.75, 0]); for (const x of [-3.3, 3.3]) { k.add('cyl', [0.08, 0.11, 3.5, 9], '#8a5636', [x, 1.7, 1.4]); k.add('ball', [0.15, 12, 10], '#ffd257', [x, 3.5, 1.4]) } })} o={0.02} /><mesh geometry={tentTop()} material={huedTwo} castShadow receiveShadow />
     <M g="cap" a={[0.62, 0.9, 6, 18]} c="#3a1f3a" p={[0, 1, 1.72]} s={[1, 1, 0.28]} /><M g="ball" a={[0.2, 16, 12]} c="#ffd257" glow={1.5} p={[0, 5.25, 0]} />
     {[-3, -2, -1, 0, 1, 2, 3].map(i => <Bob key={i} position={[i, 2.35 + i * i * 0.095, 1.45]} h={0.05}><M g="ball" a={[0.2, 14, 12]} c={['#ffb04a', '#ff7a8a', '#7dd8ff'][(i + 3) % 3]} glow={1.5} s={[1, 1.2, 1]} /><M g="cyl" a={[0.1, 0.1, 0.07, 10]} c="#5a3440" p={[0, 0.24, 0]} /></Bob>)}
-    <Sitter coat="flame" position={[-1.5, 0.05, 2.2]} rotation={[0, 0.3, 0]} scale={0.8} /></>
+    <Sitter coat="flame" position={[-2.1, 0, 2.95]} rotation={[0, 0.3, 0]} scale={0.8} /></>
 }
 export function MoonGate({ awake }: { awake: boolean }) { portalMat.uniforms.on.value = awake ? 1 : 0; return <><Model of={gateGeo()} o={0.03} /><mesh geometry={disc} material={portalMat} position={[0, 2.9, 0]} raycast={() => null} />{awake && <><Particles kind="magic" n={90} r={2.9} h={5.6} position={[0, 0.3, 0]} /><Particles kind="stars" n={30} r={2.6} d={1.2} h={5} /></>}{awake && <M g="torus" a={[2.24, 0.05, 6, 48]} c="#9fd0ff" glow={1.8} p={[0, 2.9, 0.08]} />}</> }
 const disc = new THREE.CircleGeometry(2.24, 40)

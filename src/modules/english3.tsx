@@ -34,7 +34,7 @@ function Balloon({ theme, solved, solve }: PlayProps) {
         <Move p={[0, 0.7 + k * 3, 0]} k={1.8}><Bob h={0.1}>
           <M g="ball" a={[1.35, 24, 18]} c={rip % 2 ? '#e0647d' : '#e8536f'} p={[0, 2.9, 0]} s={[1, 1.12, 1]} o={0.045} />{[0, 1, 2].map(n => <M key={n} g="torus" a={[1.37, 0.07, 6, 40]} c="#fff1d0" p={[0, 2.9, 0]} r={[0, n * 1.05, 0]} s={[1, 1.12, 1]} />)}
           {[-1, 1].map(x => <M key={x} g="cyl" a={[0.025, 0.025, 1.3, 5]} c="#5a4030" p={[x * 0.55, 1.1, 0]} r={[0, 0, -x * 0.2]} />)}
-          <M g="cyl" a={[0.62, 0.5, 0.7, 14]} c="#b0793f" p={[0, 0.3, 0]} o={0.035} /><group position={[0, 0.15, 0]} scale={0.8}><Hero /></group>
+          <M g="cyl" a={[0.62, 0.5, 0.7, 14]} c="#b0793f" p={[0, 0.3, 0]} o={0.035} /><group position={[0, 0.02, 0]} scale={0.66}><Hero /></group>
           {bags.map((b, n) => { const a = (n / bags.length) * Math.PI * 1.2 - 0.3; const gone = b.j < off.length; return <Move key={i + '-' + b.j} p={gone ? [Math.cos(a) * 3, -7, 1] : [Math.cos(a) * 1, -0.1 - (n % 2) * 0.25, Math.sin(a) * 0.8]} k={gone ? 1.6 : 6}><M g="ball" a={[0.26, 12, 10]} c="#8c7a5c" s={[1, 1.25, 1]} o={0.025} /><M g="cone" a={[0.14, 0.2, 8]} c="#c8553d" p={[0, 0.36, 0]} /></Move> })}
         </Bob></Move>
       </Scene>

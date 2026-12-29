@@ -150,22 +150,31 @@ function Tail({ c, base = -1.4, sway = 0.16, len = 1.08, flow }: { c: string; ba
   return <mesh geometry={g} material={mat({ c, two: true })} castShadow frustumCulled={false}><mesh geometry={g} material={inkOf(0.016)} frustumCulled={false} /></mesh>
 }
 
-const CU = 15, CV = 9
+export const CU = 15, CV = 9
+/** How hard the air pulls on the cloth (w, glide), and how far its two ripples have travelled (fold, wave). */
+export interface Flow { w: number; glide: number; fold: number; wave: number }
+export const still = (): Flow => ({ w: 0.12, glide: 0, fold: 0, wave: 0 })
+/** The ripples add up a little each frame. Working them out as time * speed would make them leap whenever the speed changed. */
+export function blow(f: Flow, dt: number, w: number, glide: number) {
+  f.w += (w - f.w) * (1 - Math.exp(-5 * dt)); f.glide += (glide - f.glide) * (1 - Math.exp(-9 * dt))
+  f.fold += dt * (3 + f.w * 3.5); f.wave += dt * (3 + f.w * 4)
+}
+export function capePoint(i: number, j: number, { w, glide, fold: p, wave: q }: Flow): V3 {
+  const v = j === CV - 1 ? 1 : j / (CV - 2) * 0.93, a = (i / (CU - 1) - 0.5) * (3.5 + glide * 0.3), fold = Math.sin(a * 5.2 + 1) * 0.034 + Math.sin(a * 5 - p + v * 4) * (0.012 + 0.018 * w)
+  const R = 0.185 + v * (0.2 + 0.07 * w + glide * 0.12) + fold * v * 1.5, wave = Math.sin(v * 5 - q) * v * (0.018 + 0.04 * w)
+  return [Math.sin(a) * R * (1 + glide * 0.5 * v), -0.53 * v + Math.cos(a) * 0.01, -Math.cos(a) * R * 0.86 + 0.02 - wave - v * v * 0.05]
+}
 /** The cape is a sheet of cloth whose folds move with the wind and with speed. */
-function Cape({ c, flow }: { c: string; flow: RefObject<{ w: number; glide: number }> }) {
+function Cape({ c, flow }: { c: string; flow: RefObject<Flow> }) {
   const g = useMemo(() => {
     const b = new THREE.PlaneGeometry(1, 1, CU - 1, CV - 1), col = new Float32Array(CU * CV * 3), a = new THREE.Color(c), d = a.clone().multiplyScalar(0.62), gold = new THREE.Color('#ffd257'), q = new THREE.Color()
     for (let j = 0; j < CV; j++) for (let i = 0; i < CU; i++) { q.copy(a).lerp(d, 0.55 * j / CV); if (j === CV - 1) q.copy(gold); q.toArray(col, (j * CU + i) * 3) }
     b.setAttribute('color', new THREE.BufferAttribute(col, 3)); return b
   }, [c])
   useEffect(() => () => g.dispose(), [g])
-  useFrame(s => {
-    const P = g.attributes.position, t = s.clock.elapsedTime, { w, glide } = flow.current
-    for (let j = 0; j < CV; j++) for (let i = 0; i < CU; i++) {
-      const v = j === CV - 1 ? 1 : j / (CV - 2) * 0.93, a = (i / (CU - 1) - 0.5) * (3.5 + glide * 0.3), fold = Math.sin(a * 5.2 + 1) * 0.034 + Math.sin(a * 5 - t * (3 + w * 5) + v * 4) * (0.012 + 0.03 * w)
-      const R = 0.185 + v * (0.2 + 0.07 * w + glide * 0.12) + fold * v * 1.5, wave = Math.sin(v * 5 - t * (3 + w * 7)) * v * (0.018 + 0.05 * w)
-      P.setXYZ(j * CU + i, Math.sin(a) * R * (1 + glide * 0.5 * v), -0.53 * v + Math.cos(a) * 0.01, -Math.cos(a) * R * 0.86 + 0.02 - wave - v * v * 0.05)
-    }
+  useFrame(() => {
+    const P = g.attributes.position
+    for (let j = 0; j < CV; j++) for (let i = 0; i < CU; i++) P.setXYZ(j * CU + i, ...capePoint(i, j, flow.current))
     P.needsUpdate = true; g.computeVertexNormals()
   })
   return <mesh geometry={g} material={huedTwo} castShadow frustumCulled={false} />
@@ -177,7 +186,8 @@ export function Hero({ anim, coat, cape, hat, ...rest }: G & { anim?: RefObject<
   const s = useGame()
   const ct = coat ?? s.coat, cp = cape ?? s.cape, c = COATS[ct]
   const own = useRef(restAnim())
-  const a = anim ?? own, flow = useRef({ w: 0, glide: 0 })
+  const a = anim ?? own, flow = useRef<Flow>(null!)
+  flow.current ??= { ...still(), fold: Math.random() * 6, wave: Math.random() * 6 }
   const root = useRef<THREE.Group>(null!), legL = useRef<THREE.Group>(null!), legR = useRef<THREE.Group>(null!)
   const armL = useRef<THREE.Group>(null!), armR = useRef<THREE.Group>(null!), cloak = useRef<THREE.Group>(null!), head = useRef<THREE.Group>(null!), bag = useRef<THREE.Group>(null!)
   const ph = useRef(Math.random() * 6), land = useRef(0), was = useRef(false)
@@ -189,8 +199,8 @@ export function Hero({ anim, coat, cape, hat, ...rest }: G & { anim?: RefObject<
     to(legL.current, 'x', A.air ? 0.5 : sw); to(legR.current, 'x', A.air ? -0.6 : -sw)
     to(armL.current, 'x', A.cheer ? -2.7 : A.glide ? -0.2 : A.air ? -1 : -sw); to(armR.current, 'x', A.cheer ? -2.7 : A.glide ? -0.2 : A.air ? -1 : sw)
     to(armL.current, 'z', A.glide ? -1.5 : A.cheer ? -0.3 : -0.3); to(armR.current, 'z', A.glide ? 1.5 : A.cheer ? 0.3 : 0.3)
-    to(cloak.current, 'x', A.glide ? 1.05 : 0.08 + w * 0.75 + (A.air ? 0.5 : 0))
-    flow.current.w += (Math.max(w, A.air ? 0.8 : 0.12) - flow.current.w) * e * 0.5; flow.current.glide += ((A.glide ? 1 : 0) - flow.current.glide) * e
+    blow(flow.current, d, Math.max(w, A.air ? 0.8 : 0.12), A.glide ? 1 : 0)
+    cloak.current.rotation.x += ((A.glide ? 1.05 : 0.08 + w * 0.75 + (A.air ? 0.3 : 0)) - cloak.current.rotation.x) * (1 - Math.exp(-7 * d))
     to(root.current, 'x', A.hurt ? -0.5 : A.glide ? 0.35 : w * 0.16); to(root.current, 'z', Math.sin(ph.current) * w * 0.05)
     // stretch in the air, squash on landing, breathe at rest
     if (was.current && !A.air) land.current = 1
@@ -202,7 +212,7 @@ export function Hero({ anim, coat, cape, hat, ...rest }: G & { anim?: RefObject<
     bag.current.rotation.z = Math.sin(ph.current * 2) * w * 0.16
   })
   return (
-    <group {...rest}>
+    <group name="cat" {...rest}>
       <group ref={root}>
         <Model of={bodyOf(ct)} o={0.018} />
         {[[legL, -1], [legR, 1]].map(([r, k]) => <group key={k as number} ref={r as RefObject<THREE.Group>} position={[(k as number) * 0.13, 0.36, 0]}><Model of={legOf(ct)} o={0.015} /></group>)}
@@ -224,7 +234,7 @@ export function Sitter({ coat = 'seal', hat, ...rest }: G & { coat?: Coat; hat?:
   const c = COATS[coat], head = useRef<THREE.Group>(null!), chest = useRef<THREE.Group>(null!), off = useMemo(() => Math.random() * 9, [])
   useFrame(s => { const t = s.clock.elapsedTime + off; head.current.rotation.y = Math.sin(t * 0.5) * 0.25; head.current.rotation.z = Math.sin(t * 0.31) * 0.07; chest.current.scale.y = 1 + Math.sin(t * 1.9) * 0.01 })
   return (
-    <group {...rest}>
+    <group name="cat" {...rest}>
       <group ref={chest}>
         <Model of={sitOf(coat)} o={0.02} />
         <M g="torus" a={[0.205, 0.034, 10, 26]} c="#c8364e" p={[0, 1.04, 0.13]} r={[Math.PI / 2 - 0.24, 0, 0]} /><M g="ball" a={[0.062, 14, 12]} c="#ffcf4a" p={[0, 0.96, 0.345]} o={0.01} />

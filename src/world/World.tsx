@@ -12,6 +12,7 @@ import { HALL_LIST, MODULES } from '../modules'
 import { calm, hasRelic, MODULE_IDS, useGame, touchy, useRelic, type Coat, type ModuleId, type Near } from '../store'
 import { Hearth, menhir, MoonGate, Plaza, SHRINE, Span, Tailoring, Tent } from './Buildings'
 import { BRIDGE, FAIR, FIRE, FISH, GATE, height, ISLES, noise, PILLARS, SHRINES, SPAWN, TAILOR, TREES, type Block, type Tree } from './terrain'
+import { blocked, keepOut, readWalls } from './walls'
 
 /** Input shared between keyboard, mouse and the on-screen stick. */
 export const input = { x: 0, y: 0, keys: new Set<string>(), jump: false, dash: false, yaw: 0, pitch: 0.2, dist: 9 }
@@ -188,8 +189,8 @@ function Shrine({ id }: { id: ModuleId }) {
   const s = SHRINES[id], m = MODULES[id], done = useRelic(id), B = SHRINE[id], y = height(s.x, s.z)
   return (
     <group position={[s.x, y, s.z]} rotation={[0, s.face, 0]}>
-      <Plaza accent={m.theme.accent} done={done} /><B />
-      <group position={[2.9, 0.14, 2.9]} rotation={[0, -0.5, 0]}><Sitter coat={m.guide.coat} scale={1.05} /></group>
+      <Plaza accent={m.theme.accent} done={done} />
+      <group name="wall"><B /><group position={id === 'math' ? [1.75, 0.14, 3.1] : [2.45, 0.14, 2.5]} rotation={[0, -0.5, 0]}><Sitter coat={m.guide.coat} scale={1.05} /></group></group>
       <Billboard y={id === 'reading' ? 12.6 : 9.8}><Sign text={m.section} w={6} h={1.5} max={1.4} font="display" /><Sign text={done ? 'Relic won' : m.shrine} w={6} h={0.6} max={0.5} position={[0, -0.95, 0]} /></Billboard>
     </group>
   )
@@ -214,7 +215,7 @@ function Camp() {
   const prog = useGame(s => s.progress), y = height(0, 0)
   const cleared = MODULE_IDS.filter(id => prog[id].trial !== null).length
   return (
-    <group position={[FIRE.x, y, FIRE.z]}>
+    <group name="wall" position={[FIRE.x, y, FIRE.z]}>
       <Hearth />
       {MODULE_IDS.map((id, i) => { const a = -Math.PI / 2 + (i - 2) * 0.5, won = prog[id].trial !== null; return (
         <group key={id} position={[Math.cos(a) * 5.4, -0.1, Math.sin(a) * 5.4]} rotation={[0, i * 0.7, 0]}><Model of={menhir()} o={0.025} />{won ? <Bob position={[0, 1.85, 0]} spin={1.2}><M g="oct" a={[0.32, 0]} c={MODULES[id].theme.accent} glow={1.8} s={[0.8, 1.3, 0.8]} /></Bob> : <M g="oct" a={[0.17, 0]} c={MODULES[id].theme.accent} p={[0, 1.5, 0]} o={0.012} s={[0.8, 1.3, 0.8]} />}</group>) })}
@@ -238,7 +239,7 @@ const WALLS: Block[] = [
   { x: FAIR.x + 0.5, z: FAIR.z - 0.6, r: 1.7, top: 99 },
   { x: FIRE.x, z: FIRE.z, r: 1.2, top: 99 }, { x: TAILOR.x - 0.6, z: TAILOR.z - 0.5, r: 1.5, top: 99 },
 ]
-const SOLID = [...TRUNKS, ...WALLS, ...PILLARS]
+const SOLID = [...TRUNKS, ...WALLS, ...PILLARS.map(p => ({ ...p, r: p.r + 0.15 }))]
 
 function ground(x: number, z: number, y: number) {
   let g = height(x, z)
@@ -269,7 +270,7 @@ function Kitten({ i, coat, cape, trail }: { i: number; coat: Coat; cape: string;
     const side = (i % 2 ? 1 : -1) * 0.45, x = goal.x + side, z = goal.z + side * 0.4
     if (!set.current || g.position.distanceTo(me) > 30) { g.position.set(x, goal.y, z); set.current = true }
     const dx = x - g.position.x, dz = z - g.position.z, d = Math.hypot(dx, dz), e = 1 - Math.exp(-7 * dt)
-    g.position.x += dx * e; g.position.z += dz * e
+    g.position.x += dx * e; g.position.z += dz * e; keepOut(g.position, 0.28)
     const floor = ground(g.position.x, g.position.z, Math.max(goal.y, g.position.y)), up = Math.max(floor, goal.y)
     g.position.y += (up - g.position.y) * (1 - Math.exp(-10 * dt))
     const A = anim.current, v = d * e / Math.max(dt, 0.001); A.speed += (Math.min(9, v) - A.speed) * 0.2; A.air = g.position.y > floor + 0.5; A.glide = A.air && me.y - ground(me.x, me.z, me.y) > 1.5
@@ -280,14 +281,15 @@ function Kitten({ i, coat, cape, trail }: { i: number; coat: Coat; cape: string;
 
 function Player() {
   const root = useRef<THREE.Group>(null!), shade = useRef<THREE.Mesh>(null!), sun = useRef<THREE.DirectionalLight>(null!), trail = useRef<THREE.Group>(null!)
-  const anim = useRef(restAnim()), { camera, gl } = useThree()
+  const anim = useRef(restAnim()), { camera, gl, scene } = useThree()
   const st = useRef({ vy: 0, jumps: 0, on: true, dash: 0, cool: 0, dir: Math.PI, safe: me.clone(), look: me.clone(), slip: 0, first: true, stride: 0, puff: 0, fly: false, hear: 0 })
 
   useEffect(() => {
+    readWalls(scene)
     const spot = useGame.getState().spot
-    if (spot) { me.set(spot[0], height(...spot) + 0.1, spot[1]); st.current.look.copy(me); st.current.safe.copy(me)
+    if (spot && !blocked(spot[0], spot[1], height(...spot), 0.35)) { me.set(spot[0], height(...spot) + 0.1, spot[1]); st.current.look.copy(me); st.current.safe.copy(me)
       input.yaw = Math.atan2(-spot[0], -spot[1]); st.current.dir = input.yaw + Math.PI }
-    if (import.meta.env.DEV) Object.assign(window, { cat: { me, input } }) // for poking at in the console
+    if (import.meta.env.DEV) Object.assign(window, { cat: { me, input, SOLID, ground, blocked } }) // for poking at in the console
     const typing = (e: KeyboardEvent) => e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement
     const down = (e: KeyboardEvent) => {
       if (typing(e) || useGame.getState().panel) return
@@ -310,7 +312,7 @@ function Player() {
       el.removeEventListener('pointerdown', pd); removeEventListener('pointermove', pm); removeEventListener('pointerup', pu); removeEventListener('pointercancel', pu); el.removeEventListener('wheel', wh)
       island(null); useGame.setState({ spot: [me.x, me.z] })
     }
-  }, [gl])
+  }, [gl, scene])
 
   useFrame((_, raw) => {
     const dt = Math.min(raw, 0.04), s = st.current, k = input.keys, A = anim.current, paused = !!useGame.getState().panel
@@ -336,7 +338,9 @@ function Player() {
       if (then > me.y + 0.12 && (then - now) / d > 1.5) return
       me.x = nx; me.z = nz
     }
-    move(dx * v * dt, 0); move(0, dz * v * dt)
+    // in short steps, so that a dash cannot jump through a wall
+    const bits = Math.ceil(v * dt / 0.2)
+    for (let i = 0; i < bits; i++) { move(dx * v * dt / bits, 0); move(0, dz * v * dt / bits); keepOut(me, 0.35) }
     for (const b of SOLID) {
       const ox = me.x - b.x, oz = me.z - b.z, d = Math.hypot(ox, oz), r = b.r + 0.35
       if (d < r && me.y < b.top - 0.35 && d > 0.001 && b.top > 0) { me.x = b.x + (ox / d) * r; me.z = b.z + (oz / d) * r }

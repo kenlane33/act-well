@@ -38,7 +38,7 @@ function Rope({ theme, solved, solve }: PlayProps) {
         <Sign text={String(W.a)} w={1} h={0.8} max={0.75} font="display" position={[(x0 + x1) / 2, 0.45, 1.7]} c="#cfe8ff" /><Sign text={hook && !done ? '?' : String(W.b)} w={1.2} h={0.8} max={0.75} font="display" position={[x1 + 0.7, top / 2 + 0.3, 1.4]} c="#ffe2b0" />
         {thrown && pts.slice(1).map((p, j) => <Rod key={j} a={pts[j]} b={p} r={0.07} c={done ? '#fff3a0' : '#f0d9b0'} glow={done ? 1.7 : undefined} />)}
         {!thrown && <Bob position={[x0 - 0.7, 0.4, 0.6]} h={0.03}><M g="torus" a={[0.36, 0.13, 8, 20]} c="#f0d9b0" r={[1.3, 0, 0]} o={0.02} /></Bob>}
-        <Move key={i} p={done ? [x1 - 0.3, Math.max(0, top - 1.1), 0.3] : [x0, 0, 0]} k={2.4}><group rotation={[0, Math.PI / 2, 0]}><Hero /></group></Move>
+        <Move key={i} p={done ? [x1 - 0.3, Math.max(0, top - 1.1), 0.3] : [x0, 0, -0.12]} k={2.4}><group rotation={[0, Math.PI / 2, 0]}><Hero /></group></Move>
       </Scene>
       <p className="claim"><small>Wall {i + 1} of 3</small>{W.q}</p>
       <Dial id="rope" label={hook ? 'Height of the hook' : 'Length of rope'} value={v} min={1} max={18} disabled={done} onChange={n => { setV(n); setThrown(false); setNote(null) }} />
@@ -132,7 +132,7 @@ function Lob({ theme, solved, solve }: PlayProps) {
         {!show && [-4, -2, 0, 2.2, 4.4, 6.6].map((x, k) => <Bob key={x} position={[X3(x), 0.95 + (k % 2) * 0.2, -0.9]} h={0.08}>{[0, 0.7, -0.7].map(d => <M key={d} g="ball" a={[0.62 - Math.abs(d) * 0.2, 14, 10]} c="#ffffff" p={[d, 0, 0]} s={[1.1, 0.75, 0.6]} />)}</Bob>)}
         {p !== q && Array.from({ length: 17 }, (_, k) => { const s = (k + 0.5) / 17; return <M key={k} g="ball" a={[0.07, 8, 6]} c="#ff8fb0" glow={1.5} p={[X3(p + (q - p) * s), 0.35 + peak * 4 * s * (1 - s), 0.2]} /> })}
         <Yarn p={p} q={q} peak={peak} go={go} end={end} />
-        <group position={[X3(p) - 0.9, 0.1, 0.9]} rotation={[0, 1.2, 0]}><Hero /></group>
+        <group position={[X3(p) - 0.9, 0, -1.8]} rotation={[0, 1.2, 0]}><Hero /></group>
       </Scene>
       <p className="claim"><small>Toss {i + 1} of 4</small>{L.t}</p>{L.eq && <p className="formula"><b>{L.eq}</b></p>}
       <Dial id="pa" label="First bowl" value={a} min={-5} max={8} disabled={done || fly} onChange={chg(setA)} /><Dial id="pb" label="Second bowl" value={b} min={-5} max={8} disabled={done || fly} onChange={chg(setB)} />
