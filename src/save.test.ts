@@ -9,7 +9,7 @@ const rich = () => {
   const s = blank()
   s.progress.english = { steps: ['stand', 'lift'], trial: 0.8 }; s.progress.science2 = { steps: ['brew'], trial: null }
   s.fish = ['a1', 'g3']; s.earned = 321; s.owned.push('hat:wizard', 'coat:flame'); s.coat = 'flame'; s.hat = 'wizard'
-  s.memory = { e1: { box: 0, due: 3 }, sb7: { box: 5, due: 99 } }; s.nights = 14; s.streak = 6; s.lastNight = 362; s.gateBest = 0.7
+  s.memory = { e1: { box: 0, due: 3 }, sb7: { box: 5, due: 99 } }; s.nights = 14; s.streak = 6; s.lastNight = 362; s.gateBest = 0.7; s.games = { rain: 12, path: 5 }
   return s
 }
 test('the catalog lists everything in the game', () => {
@@ -22,6 +22,7 @@ test('a code survives the trip, typed sloppily', () => {
   const s = rich(), back = decode(' ' + encode(s).toLowerCase().replaceAll('-', ' '))!
   expect(back.progress).toEqual(s.progress); expect(back.fish).toEqual(s.fish); expect(back.owned.sort()).toEqual(s.owned.sort())
   expect([back.coat, back.hat, back.earned, back.nights, back.streak, back.lastNight, back.gateBest]).toEqual(['flame', 'wizard', 321, 14, 6, 362, 0.7])
+  expect(back.games).toEqual(s.games)
   expect(back.memory.e1.box).toBe(0); expect(back.memory.sb7.box).toBe(3)
   expect(decode('https://x.test/act/#p-' + encode(s))!.earned).toBe(321)
 })
@@ -33,6 +34,7 @@ test('a damaged code is refused', () => {
 test('joining keeps the best of both and never charges twice', () => {
   const a = blank(), b = rich(); a.fish = ['a1', 'a2']; a.progress.english.trial = 1; a.progress.math.steps = ['ramp']; a.earned = 60; a.owned.push('hat:wizard')
   const j = join(a, b)
+  expect(join({ ...a, games: { rain: 3, roof: 9 } }, b).games).toEqual({ rain: 12, roof: 9, path: 5 })
   expect(j.progress.english).toEqual({ steps: ['stand', 'lift'], trial: 1 }); expect(j.progress.math.steps).toEqual(['ramp'])
   expect(j.fish.sort()).toEqual(['a1', 'a2', 'g3']); expect(purse(j)).toBe(3 + 321 - 14 - 10)
 })

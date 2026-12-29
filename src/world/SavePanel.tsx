@@ -44,7 +44,7 @@ export function SavePanel() {
         {g.incoming && loading}
         <section className="save-part">
           <h2>Your code</h2>
-          <textarea id="code" readOnly rows={4} value={code} onFocus={e => e.target.select()} aria-label="Your progress code" />
+          <textarea id="code" readOnly rows={6} value={code} onFocus={e => e.target.select()} aria-label="Your progress code" />
           <div className="row"><button className="btn" onClick={() => copy(code, 'Code copied.')}>Copy the code</button>{link && <button className="btn quiet" onClick={() => copy(link, 'Link copied.')}>Copy as a link</button>}</div>
           {copied && <p role="status">{copied}</p>}
           {qr && <div className="qr"><div dangerouslySetInnerHTML={{ __html: qr }} /><p>Point your phone’s camera here to open the game there with this progress.</p></div>}

@@ -1,4 +1,4 @@
-import { CAPES, COATS_L, FISH_IDS, HALLS, HATS, QUESTIONS, STEPS, WARES, type HallId } from './catalog'
+import { CAPES, COATS_L, FISH_IDS, GAME_IDS, HALLS, HATS, QUESTIONS, STEPS, WARES, type HallId } from './catalog'
 import { blank, today, type Memory, type Progress, type Saved } from './store'
 
 // A save squeezed into letters and numbers that can be scanned, pasted or, at a pinch, typed.
@@ -29,6 +29,8 @@ export function encode(s: Saved) {
   w.put(COATS_L.indexOf(s.coat), 3); w.put(Math.max(0, CAPES.findIndex(c => c[0] === s.cape)), 4); w.put(HATS.findIndex(h => h[0] === s.hat), 3)
   w.put(clamp(s.earned, 65535), 16); w.put(clamp(s.gateBest * 10, 10), 4)
   w.put(clamp(s.nights, 4095), 12); w.put(clamp(s.streak, 4095), 12); w.put(clamp(s.lastNight + 9, 16383), 14)
+  // Fields added later go at the end. A code from before them reads as zeros here.
+  w.putList(GAME_IDS.map(g => clamp(s.games[g] ?? 0, 12)), 4)
   while ((w.out.length + 20) % 5) w.out.push(0)
   const body = [...w.out]
   w.put(sum(body), 20)
@@ -53,6 +55,7 @@ export function decode(text: string): Saved | null {
   s.owned = r.getList(1).flatMap((on, i) => on && WARES[i] ? [WARES[i][0]] : [])
   s.coat = COATS_L[r.get(3)] ?? 'seal'; s.cape = CAPES[r.get(4)]?.[0] ?? CAPES[0][0]; s.hat = HATS[r.get(3)]?.[0] ?? 'none'
   s.earned = r.get(16); s.gateBest = r.get(4) / 10; s.nights = r.get(12); s.streak = r.get(12); s.lastNight = r.get(14) - 9
+  r.getList(4).forEach((n, i) => { if (n && GAME_IDS[i]) s.games[GAME_IDS[i]] = Math.min(12, n) })
   s.seenHelp = true
   return s
 }
@@ -66,9 +69,11 @@ export function join(a: Saved, b: Saved): Saved {
   })) as Record<HallId, Progress>
   const memory: Record<string, Memory> = { ...b.memory }
   for (const [k, m] of Object.entries(a.memory)) { const o = memory[k]; if (!o || m.box >= o.box) memory[k] = m }
+  const games = { ...a.games }
+  for (const id of GAME_IDS) if (b.games[id] !== undefined) games[id] = Math.max(games[id] ?? 0, b.games[id])
   const late = b.lastNight > a.lastNight ? b : a
   return {
-    ...a, progress, memory, fish: both(a.fish, b.fish), owned: both(a.owned, b.owned), earned: Math.max(a.earned, b.earned),
+    ...a, progress, memory, games, fish: both(a.fish, b.fish), owned: both(a.owned, b.owned), earned: Math.max(a.earned, b.earned),
     coat: b.coat, cape: b.cape, hat: b.hat, gateBest: Math.max(a.gateBest, b.gateBest), nights: Math.max(a.nights, b.nights),
     streak: a.lastNight === b.lastNight ? Math.max(a.streak, b.streak) : late.streak, lastNight: late.lastNight, essay: a.essay || b.essay, seenHelp: true,
   }

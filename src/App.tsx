@@ -3,6 +3,7 @@ import { CatFace } from './engine/Cat'
 import { music, sfx } from './engine/audio'
 import { InScene, Stage } from './engine/stage'
 import { Gate, Lesson } from './lesson/Lesson'
+import { Game } from './games'
 import { HALLS } from './catalog'
 import { useGame } from './store'
 import { World } from './world/World'
@@ -23,6 +24,7 @@ function Title() {
         <div className="row">
           <button className="btn big" onClick={start}>{begun ? 'Return to the island' : 'Set out'}</button>
           <button className="btn big quiet" onClick={() => { sfx('tap'); g.open('map') }}>Choose a shrine</button>
+          <button className="btn big quiet" onClick={() => { sfx('tap'); g.open('games') }}>Play a game</button>
           <button className="btn big quiet" onClick={() => { sfx('tap'); g.open('save') }}>{begun ? 'Save or move' : 'I have a code'}</button>
         </div>
       </div>
@@ -32,7 +34,7 @@ function Title() {
 }
 
 export function App() {
-  const view = useGame(s => s.view), mod = useGame(s => s.mod), toast = useGame(s => s.toast), on = useGame(s => s.music)
+  const view = useGame(s => s.view), mod = useGame(s => s.mod), game = useGame(s => s.game), toast = useGame(s => s.toast), on = useGame(s => s.music)
   useEffect(() => { music(on && view !== 'title'); return () => music(false) }, [on, view])
   useEffect(() => { takeLink(); addEventListener('hashchange', takeLink); return () => removeEventListener('hashchange', takeLink) }, [])
   return (
@@ -43,6 +45,7 @@ export function App() {
       {view === 'lesson' && <Lesson key={mod} />}
       {view === 'gate' && <Gate key="gate" />}
       {view === 'review' && <Gate key="review" review />}
+      {view === 'game' && <Game key={game} />}
       <Panels />
       {toast && <div className="toast" role="status"><CatFace coat="seal" size={36} />{toast}</div>}
     </>

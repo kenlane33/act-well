@@ -12,12 +12,13 @@ function act(near: Near) {
   if (!near) return
   if (near === 'fire') g.open('fire')
   else if (near === 'tailor') { sfx('meow'); g.open('tailor') }
+  else if (near === 'fair') { sfx('meow'); g.open('games') }
   else if (near === 'gate') {
     if (MODULE_IDS.filter(id => g.progress[id].trial !== null).length >= 2) { sfx('meow'); g.go('gate') }
     else g.say('The Moon Gate sleeps until you carry two relics.')
   } else { sfx('meow'); g.go('lesson', doorOf(near, g.progress)) }
 }
-const LABEL = { fire: 'Rest by the fire', tailor: 'Visit the tailor', gate: 'Step into the Moon Gate' }
+const LABEL = { fire: 'Rest by the fire', tailor: 'Visit the tailor', gate: 'Step into the Moon Gate', fair: 'Join the lantern festival' }
 const KEYS: Record<ModuleId, string> = { english: 'Bridge mended', math: 'Space twice', reading: 'Always on', science: 'Hold Space', writing: 'Shift' }
 const TOUCH: Record<ModuleId, string> = { ...KEYS, math: 'Jump twice', science: 'Hold Jump', writing: 'Dash' }
 
@@ -51,6 +52,7 @@ export function Hud() {
       if (e.code === 'KeyE' || e.code === 'Enter' && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); act(s.near) }
       if (e.code === 'KeyM') s.open('map')
       if (e.code === 'KeyC') s.open('codex')
+      if (e.code === 'KeyG') s.open('games')
     }
     addEventListener('keydown', key)
     return () => removeEventListener('keydown', key)
@@ -58,7 +60,7 @@ export function Hud() {
   const deeper = HALL_LIST.filter(h => h.relic.kitten), found = deeper.filter(h => g.progress[h.hall].trial !== null).length
   const night = nightPool(g), waiting = night.due.length + night.fresh.length, keys = touchy() ? TOUCH : KEYS
   const goal = relics.length === 0 ? 'Follow a beam of light to any shrine.' : relics.length < 2 ? 'Win one more relic to wake the Moon Gate.' : relics.length < 5 ? `${5 - relics.length} shrines remain. The Moon Gate is awake.` : found < deeper.length ? `Kittens found: ${found} of ${deeper.length}. The rest wait in the deeper halls.` : 'Everyone is home. Keep the fire going, and face the Moon Judge.'
-  const nav: [Panel, string][] = [['map', 'Map'], ['codex', 'Codex'], ['save', 'Save'], ['help', 'Controls'], ['settings', 'Settings']]
+  const nav: [Panel, string][] = [['map', 'Map'], ['games', 'Games'], ['codex', 'Codex'], ['save', 'Save'], ['help', 'Help'], ['settings', 'Settings']]
   // Buttons hand focus back to the game so that Space keeps jumping.
   const open = (p: Panel) => (e: React.MouseEvent<HTMLButtonElement>) => { e.currentTarget.blur(); sfx('tap'); g.open(p) }
   return (

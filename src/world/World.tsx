@@ -7,7 +7,7 @@ import { Burst, Clouds, Motes, sideBySide, Sky } from '../engine/stage'
 import { Bob, geo, M, mat, Sign, toonRamp, type V3 } from '../engine/toon'
 import { HALL_LIST, MODULES } from '../modules'
 import { calm, hasRelic, MODULE_IDS, useGame, touchy, useRelic, type Coat, type ModuleId, type Near } from '../store'
-import { BRIDGE, FIRE, FISH, GATE, height, ISLES, noise, PILLARS, SHRINES, SPAWN, TAILOR, TREES, type Block, type Tree } from './terrain'
+import { BRIDGE, FAIR, FIRE, FISH, GATE, height, ISLES, noise, PILLARS, SHRINES, SPAWN, TAILOR, TREES, type Block, type Tree } from './terrain'
 
 /** Input shared between keyboard, mouse and the on-screen stick. */
 export const input = { x: 0, y: 0, keys: new Set<string>(), jump: false, dash: false, yaw: 0, pitch: 0.2, dist: 9 }
@@ -202,6 +202,12 @@ function Camp() {
         {[-1.4, 1.4].map(x => <M key={x} g="cyl" a={[0.08, 0.08, 3, 7]} c="#7d5238" p={[x, 1.5, 1.1]} o={0.02} />)}{['#2f6fe0', '#d6476a', '#3fae6a'].map((c, i) => <M key={c} g="cyl" a={[0.16, 0.34, 0.8, 10]} c={c} p={[-0.9 + i * 0.9, 1.4, 0.9]} o={0.025} />)}
         <Sitter coat="chocolate" hat="wizard" position={[0, 0.2, -0.4]} scale={0.95} /><Billboard y={4.7}><Sign text="Tailor" w={3} h={0.8} max={0.7} font="display" /></Billboard>
       </group>
+      <group position={[FAIR.x, 0, FAIR.z]} rotation={[0, -0.7, 0]}>
+        <M g="cyl" a={[2.1, 2.3, 0.3, 20]} c="#e6ddc8" p={[0, 0.05, -0.4]} o={0.04} /><M g="cyl" a={[1.7, 1.7, 1.9, 12, 1, 1, Math.PI / 2, Math.PI] as number[]} c="#fdf1dc" two p={[0, 1.1, -0.4]} /><M g="cone" a={[2.3, 1.7, 8]} c="#d6476a" p={[0, 2.9, -0.4]} o={0.05} flat /><M g="ball" a={[0.2, 12, 10]} c="#ffd257" glow={1.6} p={[0, 3.85, -0.4]} />
+        {[-3.2, 3.2].map(x => <M key={x} g="cyl" a={[0.08, 0.1, 3.2, 7]} c="#7d5238" p={[x, 1.6, 0.8]} o={0.02} />)}
+        {[-3, -2, -1, 0, 1, 2, 3].map(i => <Bob key={i} position={[i, 2.3 + Math.abs(i) * Math.abs(i) * 0.08, 0.85]} h={0.05}><M g="ball" a={[0.2, 12, 10]} c={['#ffb04a', '#ff7a8a', '#7dd8ff'][(i + 3) % 3]} glow={1.6} s={[1, 1.2, 1]} /></Bob>)}
+        <Sitter coat="flame" position={[-0.4, 0.2, 0.7]} scale={0.8} /><Billboard y={5.3}><Sign text="Festival" w={4} h={0.8} max={0.7} font="display" /></Billboard>
+      </group>
       <group position={[GATE.x, 0, GATE.z]} rotation={[0, 0.7, 0]}>
         <M g="torus" a={[2.5, 0.42, 10, 40]} c="#5c6ea8" p={[0, 2.7, 0]} o={0.05} /><M g="cyl" a={[2.9, 3.2, 0.4, 24]} c="#4a5a92" p={[0, 0.1, 0]} o={0.05} />
         <M g="circle" a={[2.2, 36]} c={cleared >= 2 ? '#8fc4ff' : '#33406e'} glow={cleared >= 2 ? 1.25 : 1} op={0.75} two p={[0, 2.7, 0]} /><Billboard y={6.2}><Sign text="Moon Gate" w={4} h={0.8} max={0.7} font="display" /></Billboard>
@@ -217,6 +223,7 @@ const WALLS: Block[] = [
   { x: SHRINES.english.x, z: SHRINES.english.z, r: 0.1, top: 0 },
   { x: SHRINES.math.x, z: SHRINES.math.z - 1.4, r: 2.9, top: 99 }, { x: SHRINES.reading.x + 1.8, z: SHRINES.reading.z - 0.6, r: 2.3, top: 99 },
   { x: SHRINES.science.x + 1.1, z: SHRINES.science.z + 1.1, r: 2.9, top: 99 }, { x: SHRINES.writing.x - 1.4, z: SHRINES.writing.z + 1.9, r: 3.3, top: 99 },
+  { x: FAIR.x + 0.5, z: FAIR.z - 0.6, r: 1.7, top: 99 },
   { x: FIRE.x, z: FIRE.z, r: 1.2, top: 99 }, { x: TAILOR.x - 0.6, z: TAILOR.z - 0.5, r: 1.5, top: 99 },
 ]
 const SOLID = [...TRUNKS, ...WALLS, ...PILLARS]
@@ -357,7 +364,7 @@ function Player() {
     const game = useGame.getState()
     for (const f of FISH) if (Math.hypot(f.x - me.x, f.y - me.y - 0.7, f.z - me.z) < 1.35 && !game.fish.includes(f.id) && (!f.hidden || hasRelic('reading'))) { game.pick(f.id); sfx('fish'); setPopPos([f.x, f.y, f.z]); setPop(p => p + 1) }
     let near: Near = MODULE_IDS.find(id => Math.hypot(SHRINES[id].x - me.x, SHRINES[id].z - me.z) < 6.4) ?? null
-    if (!near) near = Math.hypot(me.x - TAILOR.x, me.z - TAILOR.z) < 4.2 ? 'tailor' : Math.hypot(me.x - GATE.x, me.z - GATE.z) < 4.2 ? 'gate' : Math.hypot(me.x, me.z) < 3.6 ? 'fire' : null
+    if (!near) near = Math.hypot(me.x - TAILOR.x, me.z - TAILOR.z) < 4.2 ? 'tailor' : Math.hypot(me.x - GATE.x, me.z - GATE.z) < 4.2 ? 'gate' : Math.hypot(me.x - FAIR.x, me.z - FAIR.z) < 4.4 ? 'fair' : Math.hypot(me.x, me.z) < 3.6 ? 'fire' : null
     if (near !== game.near) useGame.setState({ near })
   })
   return (

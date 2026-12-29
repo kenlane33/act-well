@@ -47,6 +47,12 @@ function RelicScene({ m }: { m: Module }) {
   )
 }
 
+/** Five questions for a duel: missed ones first, then ones never seen, then the shakiest. Ties keep their order, so a shared passage stays together. */
+export const drawFive = (qs: Question[], memory: State['memory']) => {
+  const rank = (q: Question) => { const m = memory[q.id]; return !m ? 1 : m.box === 0 ? 0 : 1 + m.box }
+  return [...qs].sort((a, b) => rank(a) - rank(b)).slice(0, 5)
+}
+
 export function Lesson() {
   const g = useGame()
   // Step back out on the camp side of this shrine, close enough to try a new relic.
@@ -70,7 +76,7 @@ export function Lesson() {
     setFresh(true); sfx('solve'); useGame.getState().solveStep(m.hall, step.id)
   }, [step, m.hall])
   useEffect(() => { if (fresh) setTimeout(() => box.current?.querySelector('.rule')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 900) }, [fresh])
-  const questions = useMemo<Question[]>(() => m.questions.slice(0, 5), [m])
+  const questions = useMemo<Question[]>(() => drawFive(m.questions, useGame.getState().memory), [m, round])
   const done = useCallback((r: DuelResult) => {
     if (r.won) { useGame.getState().finishTrial(m.hall, r.firstTry / r.total, r.fish); sfx('relic') }
     setDuel(r)

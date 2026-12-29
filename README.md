@@ -39,8 +39,9 @@ Once it has its own web address, the Save screen also shows a QR code that opens
 - **Eleven halls in five shrines.** English 3, Math 3, Reading 2, Science 2, Writing 1. That is 39 chambers and 77 questions.
 - **A chamber** opens with a puzzle. Solve it by hand, and the rule appears afterwards as a codex page.
 - **Stuck?** Every round has three hints: a nudge, the method, then the answer.
-- **A duel** ends each hall with five ACT-style questions. *Tap* if you are unsure. *Pounce* if you are certain: it pays double and costs double. Missed questions come back before the duel ends.
+- **A duel** ends each hall with five ACT-style questions, drawn from fifteen. Missed and unseen ones come first. *Tap* if you are unsure. *Pounce* if you are certain: it pays double and costs double. Missed questions come back before the duel ends.
 - **Relics** from the first halls change how you move. **Kittens** from the deeper halls follow you around.
+- **The lantern festival** has six games: catch falling fish (quick math), climb rooftops (grammar), herd kittens (sorting ideas), pair lanterns (facts and formulas), hunt moths (proofreading) and cross stepping stones (order and logic). Each is scored out of 12.
 - **The campfire** brings each question back after 1, 3, 7, 14 and then 30 days, sooner if you missed it.
 - **The Moon Gate** mixes everything you have beaten, at real test pace.
 
@@ -52,7 +53,7 @@ There is no account and no server, so devices do not sync by themselves.
 
 ## Adding a hall
 
-1. Copy the closest file in `src/modules`. A hall is three or more `Play` components, their rules and seven questions.
+1. Copy the closest file in `src/modules`. A hall is three or more `Play` components, their rules and fifteen questions.
 2. Add its id, steps and question ids to the **end** of the lists in `src/catalog.ts`. Save codes depend on that order.
 3. Register it in `src/modules/index.ts`, and give its guardian a model in `src/lesson/Boss.tsx`.
 4. Write three hints per round in `src/lesson/hints.ts`.
@@ -62,5 +63,6 @@ There is no account and no server, so devices do not sync by themselves.
 | --- | --- |
 | `src/engine` | Cel shading, camera, cats, sound |
 | `src/lesson` | Chamber flow, duels, guardians, shared controls |
-| `src/modules` | The learning content |
+| `src/modules` | The learning content. `bank.tsx` holds extra questions for every hall |
+| `src/games` | The festival games. `data.ts` holds everything they ask |
 | `src/world` | The island, menus and save screen |

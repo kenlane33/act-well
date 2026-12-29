@@ -13,8 +13,12 @@ export const STEPS = [
   'math2/seesaw', 'math2/gates', 'math2/marbles', 'math3/rope', 'math3/corner', 'math3/lob',
   'reading2/rings', 'reading2/tone', 'reading2/keys', 'science2/dive', 'science2/wheel', 'science2/brew',
 ]
-const q = (p: string, n: number) => Array.from({ length: n }, (_, i) => p + (i + 1))
-export const QUESTIONS = [...q('e', 7), ...q('m', 7), ...q('r', 7), ...q('s', 7), ...q('w', 7), ...q('eb', 7), ...q('ec', 7), ...q('mb', 7), ...q('mc', 7), ...q('rb', 7), ...q('sb', 7)]
+const q = (p: string, n: number, from = 1) => Array.from({ length: n }, (_, i) => p + (i + from))
+export const QUESTIONS = [...q('e', 7), ...q('m', 7), ...q('r', 7), ...q('s', 7), ...q('w', 7), ...q('eb', 7), ...q('ec', 7), ...q('mb', 7), ...q('mc', 7), ...q('rb', 7), ...q('sb', 7),
+  ...['e', 'm', 'r', 's', 'w', 'eb', 'ec', 'mb', 'mc', 'rb', 'sb'].flatMap(p => q(p, 8, 8))]
+/** Festival games. The code carries the best score for each, 0 to 12. */
+export const GAME_IDS = ['rain', 'roof', 'herd', 'pairs', 'hunt', 'path'] as const
+export type GameId = (typeof GAME_IDS)[number]
 export const FISH_IDS = [...q('a', 12), 'p0', 'p1', 'p2', 'p3', ...q('h', 5), ...q('i', 3), ...q('g', 3)]
 export const COATS_L = ['seal', 'blue', 'chocolate', 'lilac', 'flame'] as const
 export const CAPES = [['#2f6fe0', 'Sapphire', 0], ['#3fae6a', 'Fern', 5], ['#d6476a', 'Rose', 5], ['#ffb52e', 'Marigold', 8], ['#7c5cd6', 'Twilight', 8], ['#f4f1ea', 'Moonlight', 12]] as const

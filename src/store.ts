@@ -1,15 +1,15 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { HALLS, priceOf, type HallId } from './catalog'
+import { GAME_IDS, HALLS, priceOf, type GameId, type HallId } from './catalog'
 
 export type ModuleId = 'english' | 'math' | 'reading' | 'science' | 'writing'
 export const MODULE_IDS: ModuleId[] = ['english', 'math', 'reading', 'science', 'writing']
 export type { HallId }
 export type Coat = 'seal' | 'blue' | 'chocolate' | 'lilac' | 'flame'
 export type Hat = 'none' | 'leaf' | 'wizard' | 'crown'
-export type View = 'title' | 'world' | 'lesson' | 'gate' | 'review'
-export type Panel = null | 'map' | 'codex' | 'tailor' | 'settings' | 'help' | 'fire' | 'save'
-export type Near = null | ModuleId | 'fire' | 'tailor' | 'gate'
+export type View = 'title' | 'world' | 'lesson' | 'gate' | 'review' | 'game'
+export type Panel = null | 'map' | 'codex' | 'tailor' | 'settings' | 'help' | 'fire' | 'save' | 'games'
+export type Near = null | ModuleId | 'fire' | 'tailor' | 'gate' | 'fair'
 
 export interface Progress { steps: string[]; trial: number | null }
 /** box 0 = missed, higher = remembered longer. due = local day number. */
@@ -25,12 +25,13 @@ export interface Saved {
   memory: Record<string, Memory>
   nights: number; streak: number; lastNight: number   // campfire sessions
   gateBest: number
+  games: Partial<Record<GameId, number>>   // best score in each festival game, out of 12
   essay: string
   sound: boolean; music: boolean; quality: 'high' | 'low'
   seenHelp: boolean
 }
 export interface State extends Saved {
-  view: View; mod: HallId; panel: Panel; near: Near; toast: string | null
+  view: View; mod: HallId; game: GameId; panel: Panel; near: Near; toast: string | null
   spot: [number, number] | null
   /** Progress read from a link, waiting for the player to accept it. */
   incoming: Saved | null
@@ -41,6 +42,8 @@ export interface State extends Saved {
   finishTrial: (m: HallId, accuracy: number, fish: number) => void
   answer: (qid: string, right: boolean) => void
   finishNight: () => void
+  /** Records a festival score and returns the moonfish it earned. */
+  finishGame: (points: number) => number
   pick: (id: string) => void
   buy: (id: string) => boolean
   erase: () => void
@@ -58,7 +61,7 @@ export const dueNow = (memory: Record<string, Memory>, day = today()) =>
 
 export const blank = (): Saved => ({
   progress: fresh(), fish: [], earned: 0, owned: ['cape:#2f6fe0', 'coat:seal', 'hat:none'],
-  coat: 'seal', cape: '#2f6fe0', hat: 'none', memory: {}, nights: 0, streak: 0, lastNight: -9, gateBest: 0, essay: '',
+  coat: 'seal', cape: '#2f6fe0', hat: 'none', memory: {}, nights: 0, streak: 0, lastNight: -9, gateBest: 0, games: {}, essay: '',
   sound: true, music: true, quality: 'high', seenHelp: false,
 })
 export const pickSaved = (s: Saved): Saved => Object.fromEntries((Object.keys(blank()) as (keyof Saved)[]).map(k => [k, s[k]])) as unknown as Saved
@@ -70,7 +73,7 @@ export function upgrade(old: unknown): Saved {
   for (const [k, v] of Object.entries(o.progress ?? {})) progress[k as HallId] = { steps: v.steps ?? [], trial: v.trial ?? null }
   const memory = { ...o.memory }
   for (const id of o.missed ?? []) memory[id] ??= { box: 0, due: 0 }
-  return pickSaved({ ...b, ...o, progress, memory })
+  return pickSaved({ ...b, ...o, progress, memory, games: { ...o.games } })
 }
 
 export const KEY = 'act-well-v1', BACKUP = 'act-well-backup'
@@ -90,7 +93,7 @@ export const hasBackup = () => { try { return !!localStorage.getItem(BACKUP) } c
 
 let toastTimer: ReturnType<typeof setTimeout>
 export const useGame = create<State>()(persist((set, get) => ({
-  ...blank(), view: 'title', mod: 'english', panel: null, near: null, toast: null, spot: null, incoming: null,
+  ...blank(), view: 'title', mod: 'english', game: GAME_IDS[0], panel: null, near: null, toast: null, spot: null, incoming: null,
   go: (view, mod) => set(s => ({ view, mod: mod ?? s.mod, panel: null, near: null })),
   open: panel => set({ panel }),
   say: toast => { clearTimeout(toastTimer); set({ toast }); toastTimer = setTimeout(() => set({ toast: null }), 3200) },
@@ -110,6 +113,11 @@ export const useGame = create<State>()(persist((set, get) => ({
     // Missing a single day does not break the streak.
     return { nights: s.nights + 1, streak: day - s.lastNight <= 2 ? s.streak + 1 : 1, lastNight: day, earned: s.earned + 5 }
   }),
+  finishGame: points => {
+    const s = get(), was = s.games[s.game] ?? 0, fish = Math.ceil(points / 3) + Math.max(0, points - was)
+    set({ earned: s.earned + fish, games: { ...s.games, [s.game]: Math.max(was, points) } })
+    return fish
+  },
   pick: id => { if (!get().fish.includes(id)) set(s => ({ fish: [...s.fish, id] })) },
   buy: id => {
     const s = get()

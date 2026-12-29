@@ -8,7 +8,7 @@ export const SHRINES: Record<ModuleId, { x: number; z: number; face: number }> =
   science: { x: 27, z: 29, face: -Math.PI * 0.75 },
   writing: { x: -21, z: 33, face: Math.PI * 0.8 },
 }
-export const FIRE = { x: 0, z: 0 }, TAILOR = { x: 7.5, z: 4.5 }, GATE = { x: -9, z: -11 }
+export const FIRE = { x: 0, z: 0 }, TAILOR = { x: 7.5, z: 4.5 }, GATE = { x: -9, z: -11 }, FAIR = { x: 9, z: -9.5 }
 export const BRIDGE = { x1: -69, x2: -49, z: 4, y: 2.3, half: 1.5 }
 export const SPAWN: [number, number] = [2, 9]
 

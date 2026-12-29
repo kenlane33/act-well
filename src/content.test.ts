@@ -1,5 +1,7 @@
 import { expect, test } from 'bun:test'
 import { HALL_LIST, MODULES } from './modules'
+import { drawFive } from './lesson/Lesson'
+import { nextMemory, type Memory } from './store'
 import { HINTS } from './lesson/hints'
 import { BRIDGE, FISH, height, SHRINES, PILLARS } from './world/terrain'
 
@@ -17,7 +19,16 @@ test('every question has four different choices, each explained', () => {
   }
 })
 test('no letter is a giveaway within a shrine', () => {
-  for (const m of mods) for (let k = 0; k < 4; k++) expect(m.questions.filter(q => q.answer === k).length).toBeLessThanOrEqual(4)
+  for (const m of mods) for (let k = 0; k < 4; k++) expect(m.questions.filter(q => q.answer === k).length).toBeLessThanOrEqual(6)
+})
+test('three duels in a row show fifteen different questions, and a miss comes straight back', () => {
+  for (const m of mods) {
+    const mem: Record<string, Memory> = {}, seen: string[] = []
+    for (let d = 0; d < 3; d++) for (const q of drawFive(m.questions, mem)) { seen.push(q.id); mem[q.id] = nextMemory(undefined, true, 1) }
+    expect(new Set(seen).size).toBe(15)
+    mem[m.questions[9].id] = nextMemory(undefined, false, 1)
+    expect(drawFive(m.questions, mem)[0].id).toBe(m.questions[9].id)
+  }
 })
 test('every shrine is complete', () => {
   for (const m of mods) { expect(m.steps.length).toBeGreaterThanOrEqual(m.hall in MODULES ? 4 : 3); expect(m.questions.length).toBeGreaterThanOrEqual(5) }

@@ -1,6 +1,7 @@
 import { HALLS } from '../catalog'
 import type { Hall, Module, Question } from '../lesson/types'
 import type { HallId, ModuleId, Progress } from '../store'
+import { BANK } from './bank'
 import { english } from './english'
 import { english2 } from './english2'
 import { english3 } from './english3'
@@ -14,7 +15,7 @@ import { science2 } from './science2'
 import { writing } from './writing'
 
 const RAW: Record<HallId, Module> = { english, math, reading, science, writing, english2, english3, math2, math3, reading2, science2 }
-export const HALL_LIST: Hall[] = HALLS.map(hall => ({ ...RAW[hall], hall }))
+export const HALL_LIST: Hall[] = HALLS.map(hall => ({ ...RAW[hall], questions: [...RAW[hall].questions, ...BANK[hall]], hall }))
 export const HALLS_BY_ID = Object.fromEntries(HALL_LIST.map(h => [h.hall, h])) as Record<HallId, Hall>
 /** The first hall of each shrine, which is what stands on the island. */
 export const MODULES: Record<ModuleId, Module> = { english, math, reading, science, writing }
