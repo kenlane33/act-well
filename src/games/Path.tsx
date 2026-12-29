@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { Hero, restAnim, Sitter } from '../engine/Cat'
 import { sfx } from '../engine/audio'
+import { Basin } from '../engine/stage'
 import { M, Move, Sign, type V3 } from '../engine/toon'
 import { Scene } from '../lesson/ui'
 import { PATH_NUM, PATH_TEXT, shuffle } from './data'
@@ -28,8 +29,7 @@ export function Path({ theme, onDone }: GameProps) {
   return (
     <>
       <Scene theme={theme} at={[0, 8, 12]} look={[0, 0.9, 0.6]} wide={14.6} disc={false} burst={run.points} burstAt={[6, 1.8, 0]}>
-        <M g="cyl" a={[9, 8.4, 0.5, 40]} c="#2f9fd0" p={[0, -0.3, 0]} /><M g="cyl" a={[8.6, 5, 2.4, 11]} c={theme.rim} p={[0, -1.7, 0]} flat />
-        {[2, 4, 6].map(r => <M key={r} g="ring" a={[r, r + 0.05, 48]} c="#bff0ff" glow={1.1} op={0.4} p={[0, -0.03, 0.6]} r={[-Math.PI / 2, 0, 0]} />)}
+        <Basin theme={theme} y={-0.05} r={8.9} />
         {[-1, 1].map(k => <group key={k}><M g="cyl" a={[1.7, 1.9, 0.9, 18]} c={theme.ground} p={[k * 6.7, 0, -0.2]} o={0.04} /><M g="cap" a={[0.1, 0.9, 4, 8]} c="#5f9a4a" p={[k * 7.6, 0.9, -1]} /></group>)}
         <Sitter coat="lilac" position={[7.2, 0.45, -0.7]} scale={0.75} rotation={[0, -1, 0]} />
         {q.items.map((it, n) => { const set = n < laid, x = set ? SLOT[n] : SLOT[q.show.indexOf(n)]; return (

@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import type * as THREE from 'three'
 import { Hero, restAnim } from '../engine/Cat'
 import { sfx } from '../engine/audio'
+import { Flame } from '../engine/nature'
 import { Bob, M, Move, Sign } from '../engine/toon'
 import type { Module, PlayProps } from '../lesson/types'
 import { Dial, Help, Say, Scene, Tally, type Note } from '../lesson/ui'
@@ -72,11 +73,7 @@ function Forge({ theme, solved, solve }: PlayProps) {
     </>
   )
 }
-function Fire({ c = '#ff9a3c', s = 1 }: { c?: string; s?: number }) {
-  const ref = useRef<THREE.Group>(null!)
-  useFrame(st => ref.current.children.forEach((f, i) => { const t = st.clock.elapsedTime * 6 + i * 2; f.scale.set(1 + Math.sin(t) * 0.1, 1 + Math.sin(t * 1.3) * 0.22, 1) }))
-  return <group ref={ref} position={[0, 1.3 * s, 0]} scale={s}><M g="cone" a={[0.5, 1.3, 8]} c={c} glow={1.4} /><M g="cone" a={[0.3, 0.85, 8]} c="#fff3a0" glow={1.7} p={[0, -0.12, 0.2]} /></group>
-}
+const Fire = ({ c = '#ff8a24', s = 1 }: { c?: string; s?: number }) => <Flame c={c} s={s * 1.15} position={[0, 0.62 * s, 0]} />
 
 /* ---------- Chamber 2: find your ground among three fires ---------- */
 const FIRES = [[0, -3.4], [-4, 2.4], [4, 2.4]]

@@ -30,12 +30,12 @@ kbd { font: 700 15px var(--body); background: var(--cream); color: var(--seal); 
 .row { display: flex; flex-wrap: wrap; gap: 12px }
 
 /* title */
-.title { position: fixed; inset: 0; pointer-events: none; display: flex; align-items: center; padding: 5vw }
+.title { position: fixed; inset: 0; pointer-events: none; display: flex; align-items: center; padding: 5vw; background: linear-gradient(90deg, rgb(24 30 74 / .62), rgb(24 30 74 / .34) 32%, transparent 58%) }
 .title-card { max-width: 480px; pointer-events: auto; color: #fff; text-shadow: 0 2px 14px rgb(8 40 70 / .55) }
 .title-card h1 { font-size: clamp(76px, 11vw, 148px); line-height: .82; color: #fff8e6; text-shadow: 0 5px 0 #7c3f36, 0 14px 34px rgb(8 40 70 / .5); margin-bottom: 22px }
 .title-card p { font-size: 22px; line-height: 1.35; margin-bottom: 26px; font-weight: 700 }
 .title-card .btn { text-shadow: none }
-.tm { position: absolute; left: 5vw; right: 5vw; bottom: 16px; font-size: 14px; color: #fff; text-shadow: 0 1px 5px rgb(8 40 40 / .95), 0 0 12px rgb(8 40 40 / .6) }
+.tm { background: rgb(24 30 74 / .5); border-radius: 8px; padding: 3px 9px; position: absolute; left: 5vw; max-width: 90vw; width: fit-content; bottom: 16px; font-size: 14px; color: #fff; text-shadow: 0 1px 5px rgb(8 40 40 / .95), 0 0 12px rgb(8 40 40 / .6) }
 
 /* island hud */
 .hud { position: fixed; inset: 0; pointer-events: none; padding: 16px }
@@ -149,7 +149,7 @@ textarea { font: 400 19px/1.5 var(--book); background: var(--cream); color: var(
 .toast { position: fixed; left: 50%; top: 20px; transform: translateX(-50%); background: var(--cream); color: var(--seal); border-radius: 14px; padding: 9px 18px 9px 11px; display: flex; gap: 10px; align-items: center; font-weight: 700; z-index: 9; max-width: calc(100vw - 32px); line-height: 1.2; box-shadow: 0 10px 30px rgb(16 8 20 / .4) }
 
 @media (max-width: 900px) and (max-aspect-ratio: 6/5) {
-  .title { align-items: flex-start; padding: 40px 22px } .title-card p { font-size: 19px }
+  .title { align-items: flex-start; padding: 40px 22px; background: linear-gradient(180deg, rgb(24 30 74 / .6), rgb(24 30 74 / .3) 38%, transparent 60%) } .title-card p { font-size: 19px }
   .title-card h1 { margin-bottom: 14px }
   .panel { left: 0; right: 0; bottom: 0; top: 46%; max-height: none; width: auto; border-radius: 20px 20px 0 0; padding: 20px 18px 28px } .panel h1 { font-size: 31px } .hook { font-size: 19px }
   .lesson-top { right: 12px; left: 12px; top: 12px; gap: 8px } .lesson-top nav { flex-wrap: nowrap; overflow-x: auto; flex: 1 1 0; scrollbar-width: none } .dot { flex: none } .dot span { white-space: nowrap }

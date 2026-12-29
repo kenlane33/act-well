@@ -1,6 +1,7 @@
 import { useMemo, useRef, type ReactNode } from 'react'
 import { useFrame, type ThreeElements } from '@react-three/fiber'
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 
 export type V3 = [number, number, number]
@@ -21,10 +22,42 @@ export function geo(g: Shape, a: number[] = []) {
   return v
 }
 
-const ramp = new THREE.DataTexture(new Uint8Array([120, 120, 120, 255, 190, 190, 190, 255, 255, 255, 255, 255]), 3, 1)
-ramp.minFilter = ramp.magFilter = THREE.NearestFilter
-ramp.needsUpdate = true
-export const toonRamp = ramp
+// How light falls on everything: a crisp edge with a warm bleed along it, then cool shade beyond.
+const LIGHT = `
+  vec3 getGradientIrradiance(vec3 normal, vec3 lightDirection){
+    float x = dot(normal, lightDirection);
+    float k = smoothstep(-.03,.09,x)*(.80+.2*smoothstep(.35,.75,x));
+    vec3 warm = vec3(.34,.07,-.03)*smoothstep(-.05,.04,x)*(1.-smoothstep(.05,.34,x));
+    return max(vec3(k)+warm, vec3(0.));
+  }`
+export const NOISE = `
+  float hash3(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+  float noise3(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
+    return mix(mix(mix(hash3(i),hash3(i+vec3(1,0,0)),f.x),mix(hash3(i+vec3(0,1,0)),hash3(i+vec3(1,1,0)),f.x),f.y),
+      mix(mix(hash3(i+vec3(0,0,1)),hash3(i+vec3(1,0,1)),f.x),mix(hash3(i+vec3(0,1,1)),hash3(i+vec3(1,1,1)),f.x),f.y),f.z); }`
+interface Paint extends THREE.MeshToonMaterialParameters {
+  id?: string
+  /** Strength of the rim light and of the brush texture. */
+  rim?: number; brush?: number; scale?: number
+  /** Extra shader code. vert runs on `transformed`, frag on `diffuseColor`. */
+  uniforms?: Record<string, THREE.IUniform>; head?: string; vert?: string; frag?: string; vhead?: string; end?: string
+}
+/** The one lit material. Violet shade, a warm terminator, a sky-coloured rim and a faint brush grain. */
+export function painted({ id = '', rim = 1, brush = 1, scale = 3, uniforms, head = '', vert = '', frag = '', vhead = '', end = '', ...rest }: Paint) {
+  const m = new THREE.MeshToonMaterial(rest)
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, uniforms)
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj; varying vec3 vWorld;\n' + vhead)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvObj = position;\n${vert}\n{ vec4 wp = vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwp = instanceMatrix*wp;\n#endif\nvWorld = (modelMatrix*wp).xyz; }`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj; varying vec3 vWorld;\n' + NOISE + head)
+      .replace('#include <gradientmap_pars_fragment>', LIGHT)
+      .replace('#include <alphamap_fragment>', `${brush ? `{ vec3 bp=vObj*${scale.toFixed(2)}; float bn=noise3(bp*vec3(1.,1.7,1.))*.65+noise3(bp*3.1)*.35-.5; diffuseColor.rgb*=1.+bn*vec3(.17,.13,.20)*${brush.toFixed(2)}; }` : ''}\n${frag}\n#include <alphamap_fragment>`)
+      .replace('#include <opaque_fragment>', `{ float f=1.-clamp(dot(normalize(vViewPosition),normal),0.,1.); float up=dot(normal,(viewMatrix*vec4(.35,.9,.25,0.)).xyz)*.5+.5;
+        outgoingLight += smoothstep(.55,.92,f)*up*up*(diffuseColor.rgb*.75+vec3(.05,.08,.13))*${rim.toFixed(2)}; }\n${end}\n#include <opaque_fragment>`)
+  }
+  m.customProgramCacheKey = () => ['paint', id, rim, brush, scale].join()
+  return m
+}
 
 interface Look { c: string; glow?: number; op?: number; flat?: boolean; two?: boolean; add?: boolean }
 const mats = new Map<string, THREE.Material>()
@@ -34,25 +67,61 @@ export function mat({ c, glow = 0, op = 1, flat = false, two = false, add = fals
   if (!m) {
     const base = { transparent: op < 1 || add, opacity: op, side: two ? THREE.DoubleSide : THREE.FrontSide, depthWrite: op >= 1 && !add,
       blending: add ? THREE.AdditiveBlending : THREE.NormalBlending }
-    if (glow) {
-      m = new THREE.MeshBasicMaterial({ ...base, color: new THREE.Color(c).multiplyScalar(glow) })
-    } else {
-      const t = new THREE.MeshToonMaterial({ ...base, color: c, gradientMap: ramp })
-      if (flat) (t as unknown as { flatShading: boolean }).flatShading = true
-      m = t
-    }
+    if (glow) m = new THREE.MeshBasicMaterial({ ...base, color: new THREE.Color(c).multiplyScalar(glow) })
+    else { m = painted({ ...base, color: c }); if (flat) (m as unknown as { flatShading: boolean }).flatShading = true }
     mats.set(k, m)
   }
   return m
 }
+/** For meshes that carry their own colours: sculpted forms and merged models. */
+export const hued = painted({ vertexColors: true, id: 'hued' }), huedTwo = painted({ vertexColors: true, side: THREE.DoubleSide, id: 'hued2' })
+
+/** Collects many shapes into one mesh, so a building of three hundred stones still draws once. */
+export class Kit {
+  parts: THREE.BufferGeometry[] = []
+  private n = 0
+  /** Repeatable random number, 0 to 1. */
+  rnd() { this.n++; const s = Math.sin(this.n * 127.1) * 43758.5453; return s - Math.floor(s) }
+  raw(src: THREE.BufferGeometry, c: string | null, p: V3 = [0, 0, 0], r: V3 = [0, 0, 0], s: number | V3 = 1, vary = 0.1) {
+    const g = src.index ? src.toNonIndexed() : src.clone(), k = typeof s === 'number' ? [s, s, s] : s
+    for (const a of Object.keys(g.attributes)) if (a !== 'position' && a !== 'normal' && !(a === 'color' && !c)) g.deleteAttribute(a)
+    g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), new THREE.Vector3(...(k as V3))))
+    if (c) {
+      const col = new THREE.Color(c), v = 1 + (this.rnd() - 0.5) * 2 * vary, n = g.attributes.position.count, a = new Float32Array(n * 3)
+      col.r *= v; col.g *= v; col.b *= 1 + (v - 1) * 0.6
+      for (let i = 0; i < n; i++) col.toArray(a, i * 3)
+      g.setAttribute('color', new THREE.BufferAttribute(a, 3))
+    }
+    this.parts.push(g); return this
+  }
+  add(g: Shape, a: number[], c: string, p?: V3, r?: V3, s?: number | V3, vary?: number) { return this.raw(geo(g, a), c, p, r, s, vary) }
+  /** A rounded block. */
+  block(w: number, h: number, d: number, c: string, p: V3, r?: V3, vary = 0.1) { return this.raw(geo('rbox', [w, h, d, 1, Math.min(w, h, d) * 0.16]), c, p, r, 1, vary) }
+  /** A course of blocks following an arc, the way a round wall is laid. */
+  ring(R: number, y: number, n: number, h: number, d: number, c: string, from = 0, to = Math.PI * 2, vary = 0.12) {
+    const L = (to - from) * R / n
+    for (let i = 0; i < n; i++) { const a = from + (i + 0.5) / n * (to - from); this.block(L * 0.97, h * 0.97, d, c, [Math.sin(a) * R, y, Math.cos(a) * R], [0, a, 0], vary) }
+    return this
+  }
+}
+const built = new Map<string, THREE.BufferGeometry>()
+export function build(key: string, f: (k: Kit) => void) {
+  let g = built.get(key)
+  if (!g) { const k = new Kit(); f(k); g = mergeGeometries(k.parts)!; g.computeBoundingSphere(); built.set(key, g) }
+  return g
+}
+/** Draws a sculpted or merged model, with an ink line of width o. */
+export function Model({ of, o = 0.02, m = hued, cast = true, children, ...rest }: Omit<ThreeElements['mesh'], 'args'> & { of: THREE.BufferGeometry; o?: number; m?: THREE.Material; cast?: boolean }) {
+  return <mesh geometry={of} material={m} castShadow={cast} receiveShadow {...rest}>{o > 0 && <mesh geometry={of} material={ink(o, false)} raycast={() => null} />}{children}</mesh>
+}
 
 const inks = new Map<string, THREE.Material>()
 /** Inverted-hull ink line. Hard-edged boxes grow along corners, everything else along normals. */
-function ink(w: number, box: boolean) {
+export function ink(w: number, box = false) {
   const k = w + ',' + box
   let m = inks.get(k)
   if (!m) {
-    m = new THREE.MeshBasicMaterial({ color: '#241420', side: THREE.BackSide })
+    m = new THREE.MeshBasicMaterial({ color: '#3a1f3a', side: THREE.BackSide })
     m.onBeforeCompile = s => {
       s.vertexShader = s.vertexShader.replace('#include <begin_vertex>',
         `vec3 transformed = position + ${box ? 'sign(position)' : 'normal'} * ${w.toFixed(4)};`)

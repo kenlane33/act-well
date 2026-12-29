@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Hero } from '../engine/Cat'
 import { sfx } from '../engine/audio'
+import { Flame } from '../engine/nature'
 import { Bob, M, Move, Sign, type V3 } from '../engine/toon'
 import type { Module, PlayProps } from '../lesson/types'
 import { Dial, Help, Say, Scene, Tally, type Note } from '../lesson/ui'
@@ -116,7 +117,7 @@ function Brew({ theme, solved, solve }: PlayProps) {
       <Scene theme={theme} at={[0, 4.6, 11]} look={[0, 2, 0]} wide={10} burst={won + (now?.lit ? log.length : 0)} burstAt={[0, 2.8, 0]}>
         <M g="ball" a={[1.7, 28, 18, 0, Math.PI * 2, Math.PI * 0.3, Math.PI * 0.7]} c="#3a3446" p={[0, 1.5, 0]} two o={0.05} /><M g="torus" a={[1.4, 0.16, 10, 40]} c="#4a4358" p={[0, 2.5, 0]} r={[Math.PI / 2, 0, 0]} o={0.04} /><M g="cyl" a={[1.36, 1.36, 0.08, 32]} c={lit ? theme.accent : '#47605c'} glow={lit ? 1.9 : undefined} p={[0, 2.42, 0]} />
         {[0, 1, 2, 3].map(k => <Bob key={k} position={[-0.7 + k * 0.45, 2.6, (k % 2) * 0.6 - 0.2]} h={0.12} w={3 + k}><M g="ball" a={[0.13 + (k % 2) * 0.05, 12, 10]} c={lit ? '#fff3c4' : '#6a8a84'} glow={lit ? 1.6 : undefined} /></Bob>)}{lit && <M g="cone" a={[1.9, 4, 24, 1, 1] as number[]} c={theme.accent} add op={0.2} two p={[0, 4.4, 0]} r={[Math.PI, 0, 0]} />}
-        {[0, 1, 2].map(k => <M key={k} g="cone" a={[0.3, 0.8, 7]} c="#ff8a3c" glow={1.6} p={[-0.6 + k * 0.6, 0.2, 0.9]} />)}
+        {[0, 1, 2].map(k => <Flame key={k} s={0.6} position={[-0.6 + k * 0.6, 0, 0.95]} />)}
         <M g="rbox" a={[8, 0.3, 1.2, 2, 0.08]} c="#8a5638" p={[0, 0.5, -2.6]} o={0.04} /><M g="rbox" a={[8, 0.9, 1, 2, 0.08]} c="#6b4630" p={[0, 0, -2.6]} />
         {HERBS.map((h, k) => { const on = mix.includes(k), home: V3 = [-3.3 + k * 2.2, 1.1, -2.6], over: V3 = [-1.2 + k * 0.8, 4, 0.2]; return <Move key={h.n} p={on ? over : home} k={5}><M g="cyl" a={[0.36, 0.36, 0.75, 16]} c="#e6fbff" op={0.4} o={0.025} /><M g="cyl" a={[0.29, 0.29, 0.5, 14]} c={h.c} glow={1.05} p={[0, -0.08, 0]} /><M g="cyl" a={[0.2, 0.24, 0.18, 12]} c="#a9744a" p={[0, 0.45, 0]} /><Sign text={h.n} w={1.5} h={0.5} max={0.44} position={[0, 0.85, 0]} /></Move> })}
         <group position={[-3, 0, 1.6]} rotation={[0, 1.7, 0]}><Hero /></group>

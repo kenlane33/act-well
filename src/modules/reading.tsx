@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import type * as THREE from 'three'
 import { Hero, restAnim } from '../engine/Cat'
 import { sfx } from '../engine/audio'
+import { Basin } from '../engine/stage'
 import { Bob, M, Move, Sign, type V3 } from '../engine/toon'
 import type { Module, PlayProps, Question } from '../lesson/types'
 import { Chips, Help, Say, Scene, Tally, type Note } from '../lesson/ui'
@@ -138,7 +139,7 @@ function Leaps({ theme, solved, solve }: PlayProps) {
   return (
     <>
       <Scene theme={theme} disc={false} at={[0, 5.6, 13]} look={[0, 0.9, 0]} wide={15.5} burst={solved ? 1 : 0}>
-        <M g="cyl" a={[9.5, 9.5, 0.3, 48]} c="#3a3f8f" p={[0, -0.5, 0]} /><M g="ring" a={[9.2, 9.5, 64]} c={theme.accent} glow={1.4} p={[0, -0.33, 0]} r={[-Math.PI / 2, 0, 0]} />
+        <Basin theme={theme} y={-0.35} deep="#2a2f86" pale="#7f8fe8" />
         <M g="cyl" a={[1.5, 1.8, 1.1, 9]} c="#7a6bb0" p={[-5.6, 0.05, 1.4]} o={0.04} flat /><Sign text="the text" w={2} h={0.6} max={0.5} position={[-5.6, 0.1, 3.22]} />
         {LEAPS.map((l, i) => (
           <Move key={i} p={[-3.4 + i * 2.1, mark[i] !== null && !l.holds ? -1 : 0.2, i % 2 ? -0.6 : 0.8]} k={2.2}>

@@ -3,39 +3,65 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { Hero, restAnim, Sitter } from '../engine/Cat'
 import { sfx } from '../engine/audio'
+import { Beam, Bushes, Flame, flower, gem, Lots, moss, mushroom, rock, Trees, wind, type Spot } from '../engine/nature'
+import { sculpt, type Blob } from '../engine/sculpt'
 import { Burst, Clouds, Motes, sideBySide, Sky } from '../engine/stage'
-import { Bob, geo, M, mat, Sign, toonRamp, type V3 } from '../engine/toon'
+import { Bob, build, geo, M, mat, Model, NOISE, painted, Sign, type V3 } from '../engine/toon'
 import { HALL_LIST, MODULES } from '../modules'
 import { calm, hasRelic, MODULE_IDS, useGame, touchy, useRelic, type Coat, type ModuleId, type Near } from '../store'
+import { Hearth, menhir, MoonGate, Plaza, SHRINE, Span, Tailoring, Tent } from './Buildings'
 import { BRIDGE, FAIR, FIRE, FISH, GATE, height, ISLES, noise, PILLARS, SHRINES, SPAWN, TAILOR, TREES, type Block, type Tree } from './terrain'
 
 /** Input shared between keyboard, mouse and the on-screen stick. */
 export const input = { x: 0, y: 0, keys: new Set<string>(), jump: false, dash: false, yaw: 0, pitch: 0.2, dist: 9 }
 
+const BIOME: [ModuleId, string, number][] = [['reading', '#7f74c8', 21], ['science', '#46bd98', 14], ['writing', '#a5705c', 14], ['math', '#cdb85c', 15]]
+const C1 = new THREE.Color(), C2 = new THREE.Color()
+/** The turf colour at a spot, shared by the ground and the grass that grows on it. */
+function turf(x: number, z: number, out: THREE.Color) {
+  const k = noise(x * 0.09 + 4, z * 0.09), q = noise(x * 0.16, z * 0.16)
+  out.set('#58a848').lerp(C1.set('#a4cd5c'), Math.min(1, Math.max(0, k * 1.5 - 0.3)))
+  for (const [id, hex, r] of BIOME) { const d = Math.hypot(x - SHRINES[id].x, z - SHRINES[id].z) + (q - 0.5) * 8; if (d < r) out.lerp(C2.set(hex), Math.min(1, (r - d) / 7) * 0.78) }
+  return out
+}
+/** 0 on turf, 1 on the worn ways between the camp and the shrines. */
+function trodden(x: number, z: number) {
+  const k = noise(x * 0.16, z * 0.16), ease = (v: number) => Math.min(1, Math.max(0, v))
+  let w = ease((5.6 + k - Math.hypot(x, z)) / 1.6)
+  for (const id of MODULE_IDS) { const s = SHRINES[id], L = Math.hypot(s.x, s.z), a = (x * s.x + z * s.z) / L, bend = Math.sin(a * 0.22) * 0.5; if (a > 3 && a < L - 3) w = Math.max(w, ease((1.7 + k * 0.6 - Math.abs((x * s.z - z * s.x) / L + bend)) / 1.1)) }
+  return w
+}
+const dapple = (x: number, z: number) => { let v = 0; for (const t of TREES) { const d = Math.hypot(x - t.x - 0.7 * t.s, z - t.z - 0.6 * t.s) / (2.3 * t.s); if (d < 1) v = Math.max(v, 1 - d * d) } return v }
+
+const landMat = painted({ vertexColors: true, id: 'land', rim: 0, brush: 0, vhead: 'attribute vec2 wear; varying vec2 vWear; varying vec3 vUp;', vert: 'vWear = wear; vUp = normal;', uniforms: { wt: wind },
+  head: 'varying vec2 vWear; varying vec3 vUp; uniform float wt;',
+  frag: `{ vec3 w=vWorld; float n=noise3(vec3(w.xz*.35,1.)), n2=noise3(vec3(w.xz*1.4,3.)), n3=noise3(vec3(w.xz*5.5,5.)), n4=noise3(vec3(w.xz*vec2(16.,9.),7.));
+    vec3 g=diffuseColor.rgb*(.80+.26*n+.20*n2); g=mix(g,g*vec3(1.22,1.13,.72),smoothstep(.56,.72,n2)*.35); g*=.90+.12*n3+.10*n4; g*=1.-.34*vWear.y;
+    float gust=noise3(vec3(w.x*.085-wt*.42,w.z*.085-wt*.26,wt*.05)); g*=1.+.15*smoothstep(.55,.8,gust);
+    float p=smoothstep(.40,.56,vWear.x+(n2-.5)*.42+(n3-.5)*.22); vec2 cu=w.xz*1.15+vec2(n,n2)*.35, ci=floor(cu); float d1=9., d2=9., id=0.;
+    for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 q=vec2(x,y); vec3 hh=vec3(hash3(vec3(ci+q,2.)),hash3(vec3(ci+q,5.)),hash3(vec3(ci+q,9.)))*2.-1.; float d=length(q+.5+hh.xy*.38-fract(cu)); if(d<d1){d2=d1;d1=d;id=hh.z;} else if(d<d2) d2=d; }
+    float stone=smoothstep(.06,.15,d2-d1)*smoothstep(.5,.72,vWear.x+(n-.5)*.3)*step(-.35,id); vec3 dirt=vec3(.70,.50,.31)*(.82+.30*n2+.12*n4); vec3 slab=mix(vec3(.80,.72,.60),vec3(.90,.83,.70),id*.5+.5)*(.88+.18*n3); slab*=.86+.14*smoothstep(.12,.3,d2-d1);
+    vec3 path=mix(dirt,slab,stone); float lip=smoothstep(.30,.42,vWear.x+(n2-.5)*.42+(n3-.5)*.22)*(1.-p); g*=1.-.22*lip; vec3 c=mix(g,path,p);
+    float sand=smoothstep(1.15,.72,w.y+(n2-.5)*.5+(n3-.5)*.18); vec3 sc=mix(vec3(.96,.83,.58),vec3(.99,.91,.70),n2)*(.93+.10*n4); sc=mix(sc,sc*vec3(.72,.70,.68),smoothstep(.34,.02,w.y)); sc*=1.-.05*sin(w.y*24.+n*8.); c=mix(c,sc,sand);
+    float steep=smoothstep(.70,.60,vUp.y+(n3-.5)*.16+(n2-.5)*.10)*smoothstep(-1.,.1,w.y); float ly=w.y*2.1+n*1.6+n2*.5, lf=fract(ly), lid=hash3(vec3(floor(ly),2.,3.)), band=noise3(vec3(w.x*.6,w.y*2.6,w.z*.6)), crack=noise3(vec3(w.xz*3.4,floor(ly)*3.)); vec3 rock=mix(vec3(.50,.40,.42),vec3(.82,.70,.58),lid*.7+band*.3)*(.80+.22*n3); rock*=mix(.6,1.,smoothstep(.0,.16,lf))*(1.+.16*smoothstep(.78,.95,lf)); rock*=mix(.72,1.,smoothstep(.02,.07,abs(crack-.5))); c=mix(c,rock,steep); c*=1.-.30*smoothstep(.0,.5,steep)*(1.-steep);
+    diffuseColor.rgb=c; }` })
 function Land() {
   const g = useMemo(() => {
     const n = 230, S = 200, p = new THREE.PlaneGeometry(S, S, n, n)
     p.rotateX(-Math.PI / 2)
-    const pos = p.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color(), t = new THREE.Color()
+    const pos = p.attributes.position, col = new Float32Array(pos.count * 3), wear = new Float32Array(pos.count * 2), c = new THREE.Color()
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), z = pos.getZ(i), h = height(x, z); pos.setY(i, h)
-      const slope = Math.hypot(height(x + 0.8, z) - h, height(x, z + 0.8) - h) / 0.8, k = noise(x * 0.16, z * 0.16)
-      c.set(h < 0.75 ? '#f3dda0' : k > 0.55 ? '#7ed04c' : '#6cc344')
-      const mix = (id: ModuleId, hex: string, r: number) => { const d = Math.hypot(x - SHRINES[id].x, z - SHRINES[id].z) + (k - 0.5) * 8; if (d < r && h >= 0.75) c.lerp(t.set(hex), Math.min(1, (r - d) / 6) * 0.85) }
-      mix('reading', '#5d7fb0', 21); mix('science', '#3fb59a', 14); mix('writing', '#8d5f58', 14); mix('math', '#d6c25a', 15)
-      // worn paths from the camp to every shrine
-      for (const id of MODULE_IDS) { const s = SHRINES[id], L = Math.hypot(s.x, s.z), a = (x * s.x + z * s.z) / L; if (a > 4 && a < L - 4 && Math.abs(x * s.z - z * s.x) / L < 1.15 + k * 0.7) c.lerp(t.set('#e8cf95'), 0.8) }
-      if (Math.hypot(x, z) < 5.2 + k) c.lerp(t.set('#e8cf95'), 0.8)
-      if (slope > 0.95 && h > -1) c.set('#a58d78')
-      c.toArray(col, i * 3)
+      if (h < -2) continue
+      turf(x, z, c).toArray(col, i * 3); wear[i * 2] = trodden(x, z); wear[i * 2 + 1] = dapple(x, z)
     }
-    p.setAttribute('color', new THREE.BufferAttribute(col, 3)); p.computeVertexNormals()
+    p.setAttribute('color', new THREE.BufferAttribute(col, 3)); p.setAttribute('wear', new THREE.BufferAttribute(wear, 2)); p.computeVertexNormals()
     return p
   }, [])
-  const m = useMemo(() => new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: toonRamp }), [])
-  return <mesh geometry={g} material={m} receiveShadow />
+  return <mesh geometry={g} material={landMat} receiveShadow />
 }
 
+const SUN = new THREE.Vector3(0.42, 0.36, -0.83).normalize(), HAZE = '#d9eef6'
 function Sea() {
   const m = useMemo(() => {
     const N = 256, S = 200, d = new Uint8Array(N * N * 4)
@@ -45,116 +71,125 @@ function Sea() {
     }
     const tex = new THREE.DataTexture(d, N, N); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true
     return new THREE.ShaderMaterial({
-      uniforms: { t: { value: 0 }, land: { value: tex }, far: { value: new THREE.Color('#d6f4f4') } },
+      uniforms: { t: wind, land: { value: tex }, far: { value: new THREE.Color(HAZE) }, sun: { value: SUN } },
       vertexShader: 'varying vec3 w; varying float z; void main(){ w=(modelMatrix*vec4(position,1.)).xyz; vec4 v=viewMatrix*vec4(w,1.); z=-v.z; gl_Position=projectionMatrix*v; }',
-      fragmentShader: `varying vec3 w; varying float z; uniform float t; uniform sampler2D land; uniform vec3 far;
+      fragmentShader: `varying vec3 w; varying float z; uniform float t; uniform sampler2D land; uniform vec3 far; uniform vec3 sun;
+        ${NOISE}
         vec2 h(vec2 p){ return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5); }
         float cell(vec2 p){ vec2 i=floor(p), f=fract(p); float a=8., b=8.;
           for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y), o=.5+.5*sin(t*.7+6.28*h(i+g)); float d=length(g+o-f); if(d<a){b=a;a=d;} else if(d<b) b=d; } return b-a; }
+        float swell(vec2 p){ return noise3(vec3(p*.32+t*.12,t*.18))+.5*noise3(vec3(p*.85-t*.2,t*.3))+.22*noise3(vec3(p*2.3+t*.35,t*.5)); }
         void main(){
           vec2 uv=w.xz/200.+.5; float inside=step(0.,uv.x)*step(uv.x,1.)*step(0.,uv.y)*step(uv.y,1.);
-          float g=texture2D(land,uv).r*inside;
-          vec3 c=mix(vec3(.02,.27,.55),vec3(.03,.5,.62),smoothstep(0.,.5,g)); c=mix(c,vec3(.12,.72,.68),smoothstep(.5,.86,g));
-          float lines=1.-smoothstep(.02,.07,cell(w.xz*.22)); c=mix(c,vec3(.55,.92,.95),lines*.55*exp(-z*.012));
-          float shore=g*1.0+sin(t*1.3+w.x*.4+w.z*.3)*.018; float foam=smoothstep(.875,.89,shore)+(smoothstep(.79,.8,shore)-smoothstep(.825,.835,shore))*.6;
-          c=mix(c,vec3(1.),clamp(foam,0.,1.)*.92); c=mix(c,far,smoothstep(70.,260.,z));
+          vec3 eye=normalize(cameraPosition-w); float near=exp(-z*.016), e=.35;
+          float s0=swell(w.xz); vec3 n=normalize(vec3((s0-swell(w.xz+vec2(e,0.)))*.5*(near+.25),1.,(s0-swell(w.xz+vec2(0.,e)))*.5*(near+.25)));
+          float g=texture2D(land,uv+n.xz*.004).r*inside;
+          vec3 c=mix(vec3(.012,.17,.42),vec3(.02,.40,.58),smoothstep(0.,.5,g)); c=mix(c,vec3(.10,.68,.66),smoothstep(.45,.82,g)); c=mix(c,vec3(.42,.86,.74),smoothstep(.80,.92,g)); c*=.90+.16*s0;
+          float lines=1.-smoothstep(.01,.09,cell(w.xz*.2+n.xz*.8)); c=mix(c,vec3(.55,.93,.95),lines*(.18+.4*smoothstep(.3,.8,g))*near);
+          float fr=pow(1.-max(dot(eye,n),0.),4.); c=mix(c,mix(vec3(.42,.70,.95),far,.45),fr*.72);
+          vec3 r=reflect(-eye,normalize(mix(vec3(0.,1.,0.),n,1.6))); float gl=pow(max(dot(r,sun),0.),130.); c+=vec3(1.5,1.3,.95)*smoothstep(.18,.6,gl)*.95+vec3(1.,.85,.6)*pow(max(dot(r,sun),0.),12.)*.16;
+          float shore=g+sin(t*1.1+w.x*.35+w.z*.3)*.016+(noise3(vec3(w.xz*1.3,t*.3))-.5)*.05; float lace=smoothstep(.35,.6,noise3(vec3(w.xz*3.2,t*.35)));
+          float foam=smoothstep(.885,.905,shore)+(smoothstep(.79,.80,shore)-smoothstep(.815,.85,shore))*.75*lace+(smoothstep(.70,.71,shore)-smoothstep(.72,.75,shore))*.4*lace;
+          c=mix(c,vec3(1.),clamp(foam,0.,1.)*.92); c=mix(c,far,smoothstep(70.,280.,z));
           gl_FragColor=vec4(c,1.);
           #include <colorspace_fragment>
         }`,
     })
   }, [])
-  useFrame((_, dt) => { m.uniforms.t.value += dt })
   return <mesh geometry={geo('plane', [640, 640])} material={m} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null} />
 }
 
+/** Ridges fading into the haze, so the sea has a far side. */
+function Ridges() {
+  const gs = useMemo(() => [[285, 40, 1, '#9fc3e6'], [262, 25, 5, '#86b4d6'], [240, 13, 9, '#7db0c4']].map(([R, H, seed, c]) => {
+    const n = 220, P: number[] = [], C: number[] = [], I: number[] = [], a = new THREE.Color(c as string), b = new THREE.Color(HAZE), q = new THREE.Color()
+    for (let i = 0; i <= n; i++) { const t = i / n * Math.PI * 2, s = seed as number, gap = Math.max(0, Math.sin(t * 2 + s) * 0.6 + Math.sin(t * 3.0 + s * 2) * 0.5 + 0.25), k = (0.35 + 0.65 * Math.abs(Math.sin(t * 9 + s) * Math.cos(t * 5 + s * 3)) + 0.18 * Math.abs(Math.sin(t * 31 + s)) + 0.08 * Math.sin(t * 83)) * gap
+      for (const y of [-3, k * (H as number)]) { P.push(Math.cos(t) * (R as number), y, Math.sin(t) * (R as number)); q.copy(b).lerp(a, Math.min(1, Math.max(0, y / 14))).toArray(C, C.length) } if (i < n) { const o = i * 2; I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2) } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); return g
+  }), [])
+  const m = useMemo(() => new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide }), [])
+  return <>{gs.map((g, i) => <mesh key={i} geometry={g} material={m} raycast={() => null} renderOrder={-6 + i * 0.1} />)}</>
+}
+
+const clear = (x: number, z: number, room = 5.2) => trodden(x, z) < 0.25 && !MODULE_IDS.some(id => Math.hypot(x - SHRINES[id].x, z - SHRINES[id].z) < room) && [TAILOR, FAIR, GATE].every(q => Math.hypot(x - q.x, z - q.z) < 90 && Math.hypot(x - q.x, z - q.z) > 3.2)
 function Grass({ n }: { n: number }) {
   const ref = useRef<THREE.InstancedMesh>(null!)
   const m = useMemo(() => new THREE.ShaderMaterial({
-    side: THREE.DoubleSide, uniforms: { t: { value: 0 }, cat: { value: new THREE.Vector3() }, far: { value: new THREE.Color('#d6f4f4') } },
-    vertexShader: `varying float k; varying vec3 c; varying float z; uniform float t; uniform vec3 cat;
-      void main(){ k=uv.y; c=instanceColor; vec4 w=instanceMatrix*vec4(position,1.); vec3 o=(instanceMatrix*vec4(0.,0.,0.,1.)).xyz;
-        float s=sin(t*1.8+o.x*.35+o.z*.28)+.5*sin(t*3.1+o.x*.9); w.x+=s*.13*k*k; w.z+=s*.07*k*k;
-        vec2 d=o.xz-cat.xz; float q=smoothstep(1.3,.2,length(d))*step(abs(o.y-cat.y),1.5); w.xz+=normalize(d+.001)*q*.45*k; w.y-=q*.3*k;
+    side: THREE.DoubleSide, uniforms: { t: wind, cat: { value: new THREE.Vector3() }, far: { value: new THREE.Color(HAZE) } },
+    vertexShader: `varying float k; varying vec3 c; varying float z; varying float gu; uniform float t; uniform vec3 cat; ${NOISE}
+      void main(){ k=position.y/.62; c=instanceColor; vec4 w=instanceMatrix*vec4(position,1.); vec3 o=(instanceMatrix*vec4(0.,0.,0.,1.)).xyz;
+        gu=noise3(vec3(o.x*.085-t*.42,o.z*.085-t*.26,t*.05)); float b=smoothstep(.42,.8,gu), s=sin(t*2.1+o.x*.5+o.z*.4)*.05+b*.34+sin(t*5.+o.x*1.3)*.05*b; w.x+=s*k*k; w.z+=s*.6*k*k; w.y-=b*.08*k;
+        vec2 d=o.xz-cat.xz; float q=smoothstep(1.25,.25,length(d))*step(abs(o.y-cat.y),1.5); w.xz+=normalize(d+.001)*q*.42*k; w.y-=q*.26*k;
         vec4 v=viewMatrix*w; z=-v.z; gl_Position=projectionMatrix*v; }`,
-    fragmentShader: 'varying float k; varying vec3 c; varying float z; uniform vec3 far; void main(){ vec3 q=mix(c*.72,c*1.28+vec3(.06,.08,0.),k); gl_FragColor=vec4(mix(q,far,smoothstep(40.,170.,z)*.8),1.);\n#include <colorspace_fragment>\n}',
+    fragmentShader: 'varying float k; varying vec3 c; varying float z; varying float gu; uniform vec3 far; void main(){ vec3 q=mix(c*.80,c*1.22+vec3(.10,.09,.0),k*k); q*=1.+.30*smoothstep(.55,.8,gu)*k; gl_FragColor=vec4(mix(q,far,smoothstep(50.,190.,z)*.8),1.);\n#include <colorspace_fragment>\n}',
   }), [])
   useLayoutEffect(() => {
-    const o = new THREE.Object3D(), c = new THREE.Color(), t = new THREE.Color()
+    const o = new THREE.Object3D(), c = new THREE.Color()
     let i = 0
-    for (let g = 0; i < n && g < n * 8; g++) {
-      const x = (Math.random() - 0.5) * 108, z = (Math.random() - 0.5) * 108, h = height(x, z), k = noise(x * 0.16, z * 0.16)
-      if (h < 0.95 || Math.hypot(x, z) < 6 || k < 0.34 || (Math.random() > 0.55 && k < 0.5)) continue
-      if (MODULE_IDS.some(id => { const s = SHRINES[id], L = Math.hypot(s.x, s.z), a = (x * s.x + z * s.z) / L; return Math.hypot(x - s.x, z - s.z) < 5.4 || (a > 0 && a < L && Math.abs(x * s.z - z * s.x) / L < 1.7) })) continue
-      if (Math.abs(height(x + 0.8, z) - h) > 0.75) continue
-      o.position.set(x, h - 0.03, z); o.rotation.set(0, Math.random() * 6.3, (Math.random() - 0.5) * 0.35); o.scale.set(1, 0.6 + Math.random() * 0.75, 1); o.updateMatrix(); ref.current.setMatrixAt(i, o.matrix)
-      c.set(k > 0.55 ? '#6fc443' : '#5cb23c')
-      const near = (id: ModuleId, hex: string, r: number) => { if (Math.hypot(x - SHRINES[id].x, z - SHRINES[id].z) < r) c.lerp(t.set(hex), 0.7) }
-      near('reading', '#5f86c4', 19); near('science', '#38b596', 13); near('writing', '#b0685a', 13); near('math', '#d9c14c', 14)
-      ref.current.setColorAt(i, c); i++
+    for (let g = 0; i < n && g < n * 9; g++) {
+      const x = (Math.random() - 0.5) * 108, z = (Math.random() - 0.5) * 108, k = noise(x * 0.16, z * 0.16)
+      if (k < 0.3 || (Math.random() > 0.5 && k < 0.5)) continue
+      const h = height(x, z)
+      if (h < 1.05 || !clear(x, z) || Math.abs(height(x + 0.8, z) - h) > 0.75 || Math.abs(height(x, z + 0.8) - h) > 0.75) continue
+      o.position.set(x, h - 0.03, z); o.rotation.set(0, Math.random() * 6.3, 0); const s = 0.75 + Math.random() * 0.5 + (k > 0.62 ? 0.25 : 0); o.scale.set(s, s * (0.7 + Math.random() * 0.45), s); o.updateMatrix(); ref.current.setMatrixAt(i, o.matrix)
+      turf(x, z, c).multiplyScalar((0.96 + Math.random() * 0.16) * (1 - 0.32 * dapple(x, z))); ref.current.setColorAt(i, c); i++
     }
     ref.current.count = i; ref.current.instanceMatrix.needsUpdate = true
     if (ref.current.instanceColor) ref.current.instanceColor.needsUpdate = true
   }, [n])
-  useFrame((_, dt) => { m.uniforms.t.value += dt; m.uniforms.cat.value.copy(me) })
-  const blade = useMemo(() => { const g = new THREE.PlaneGeometry(0.12, 0.5, 1, 3); g.translate(0, 0.25, 0); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) * (1 - (p.getY(i) / 0.5) * 0.92)); return g }, [])
+  useFrame(() => { m.uniforms.cat.value.copy(me) })
+  // five bent blades to a tuft
+  const tuftGeo = useMemo(() => { const P: number[] = [], I: number[] = []; for (let b = 0; b < 5; b++) { const a = b * 2.4, r = 0.05 + b * 0.028, H = 0.62 - b * 0.055, w = 0.036, lean = 0.13 + b * 0.02, cx = Math.cos(a), cz = Math.sin(a), o = P.length / 3; for (const [y, ww] of [[0, 1], [0.55, 0.75], [1, 0]]) for (const s of ww ? [-1, 1] : [0]) { const l = r + lean * y * y; P.push(cx * l - cz * s * w * ww, y * H, cz * l + cx * s * w * ww) } I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2, o + 2, o + 3, o + 4) } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); return g }, [])
   // three only declares instanceColor once the attribute exists, so it is created up front
   const colors = useMemo(() => new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3), [n])
-  return <instancedMesh key={n} ref={ref} args={[blade, m, n]} instanceColor={colors} frustumCulled={false} raycast={() => null} />
+  return <instancedMesh key={n} ref={ref} args={[tuftGeo, m, n]} instanceColor={colors} frustumCulled={false} raycast={() => null} />
 }
 
-function Many({ g, a, c, list }: { g: Parameters<typeof geo>[0]; a: number[]; c: string; list: { p: V3; s: V3 }[] }) {
-  const ref = useRef<THREE.InstancedMesh>(null!)
-  useLayoutEffect(() => {
-    const o = new THREE.Object3D()
-    list.forEach((q, i) => { o.position.set(...q.p); o.scale.set(...q.s); o.rotation.y = i * 1.3; o.updateMatrix(); ref.current.setMatrixAt(i, o.matrix) })
-    ref.current.instanceMatrix.needsUpdate = true; ref.current.computeBoundingSphere()
-  }, [list])
-  return <instancedMesh ref={ref} args={[geo(g, a), mat({ c }), list.length]} castShadow receiveShadow raycast={() => null} />
-}
+const seeded = (i: number, k: number) => { const s = Math.sin(i * 91.7 + k * 47.3) * 24634.63; return s - Math.floor(s) }
+/** Everything that grows or was left lying about. None of it blocks the way. */
 function Woods() {
-  const parts = useMemo(() => {
-    const of = (k: Tree['kind'][], f: (t: Tree) => { p: V3; s: V3 }) => TREES.filter(t => k.includes(t.kind)).map(f)
-    const at = (x: number, y: number, z: number, s: number, sy = s) => (t: Tree) => ({ p: [t.x + x * t.s, t.y + y * t.s, t.z + z * t.s] as V3, s: [s * t.s, sy * t.s, s * t.s] as V3 })
+  const w = useMemo(() => {
+    const strew = (k: number, n: number, ok: (x: number, z: number, h: number) => boolean, s = [0.8, 1.3], room = 6.4): Spot[] => { const out: Spot[] = []; for (let i = 0; out.length < n && i < n * 30; i++) { const x = (seeded(i, k) - 0.5) * 104, z = (seeded(i, k + 1) - 0.5) * 104, h = height(x, z); if (h > 0.2 && clear(x, z, room) && Math.abs(height(x + 0.7, z) - h) < 0.6 && ok(x, z, h)) out.push({ x, y: h - 0.02, z, s: s[0] + seeded(i, k + 2) * (s[1] - s[0]), r: seeded(i, k + 3) * 6.3 }) } return out }
+    const pick = (f: (t: Tree, i: number) => boolean): Spot[] => TREES.filter(f).map((t, i) => ({ ...t, r: i * 1.7 }))
+    const soft = (x: number, z: number, h: number) => h > 1.2 && noise(x * 0.16, z * 0.16) > 0.42, pink = (i: number) => i % 3 === 0
     return {
-      trunk: of(['round', 'violet', 'pine'], at(0, 1, 0, 1)),
-      r: [at(0, 3.1, 0, 1.5, 1.25), at(0.95, 2.6, 0.3, 1), at(-0.9, 2.5, -0.3, 1.05), at(0.1, 2.45, 1, 0.9)].map(f => of(['round'], f)),
-      v: [at(0, 3.6, 0, 1.7, 1.3), at(1.1, 2.9, 0.3, 1.1), at(-1, 3, -0.4, 1.1)].map(f => of(['violet'], f)),
-      p: [at(0, 2.2, 0, 1.6, 1.7), at(0, 3.4, 0, 1.25, 1.5), at(0, 4.5, 0, 0.85, 1.3)].map(f => of(['pine'], f)),
+      round: pick((t, i) => t.kind === 'round' && !pink(i)), pine: pick(t => t.kind === 'pine'), violet: pick(t => t.kind === 'violet'), blossom: pick((t, i) => t.kind === 'round' && pink(i)),
+      bush: strew(11, 60, (_, __, h) => h > 1.2, [0.7, 1.35]), rocks: strew(21, 34, () => true, [0.35, 0.95]), rocks2: strew(26, 26, () => true, [0.3, 0.8]),
+      white: strew(31, 150, soft, [0.8, 1.3]), gold: strew(41, 110, soft, [0.8, 1.3]), rose: strew(51, 110, soft, [0.8, 1.3]), blue: strew(61, 90, (x, z, h) => h > 1.2 && Math.hypot(x - 37, z + 12) < 24, [0.8, 1.4]),
+      mush: TREES.filter((_, i) => i % 3 === 0).map((t, i) => { const x = t.x + Math.cos(i * 2.1) * 0.9 * t.s, z = t.z + Math.sin(i * 2.1) * 0.9 * t.s; return { x, z, y: height(x, z) - 0.03, s: 0.9 + (i % 4) * 0.2 } }),
     }
   }, [])
   return (
     <>
-      <Many g="cyl" a={[0.22, 0.36, 2.2, 7]} c="#7d5238" list={parts.trunk} />
-      {parts.r.map((l, i) => <Many key={i} g="ball" a={[1, 14, 10]} c={i % 2 ? '#3f9c46' : '#55b548'} list={l} />)}
-      {parts.v.map((l, i) => <Many key={i} g="ball" a={[1, 14, 10]} c={i % 2 ? '#7a66c0' : '#957fd8'} list={l} />)}
-      {parts.p.map((l, i) => <Many key={i} g="cone" a={[1, 1, 9]} c={i % 2 ? '#2f8a5c' : '#277a55'} list={l} />)}
+      <Trees kind="round" at={w.round} /><Trees kind="pine" at={w.pine} />{w.violet.length > 0 && <Trees kind="violet" at={w.violet} />}{w.blossom.length > 0 && <Trees kind="blossom" at={w.blossom} />}
+      <Bushes at={w.bush} /><Lots of={rock(1)} at={w.rocks} o={0.03} /><Lots of={rock(2)} at={w.rocks2} o={0.03} />
+      <Lots of={flower('#ffffff')} at={w.white} cast={false} /><Lots of={flower('#ffd23f', '#ff9a3c')} at={w.gold} cast={false} /><Lots of={flower('#ff7fa8', '#fff3b0')} at={w.rose} cast={false} /><Lots of={flower('#8f8cff', '#fff3b0')} at={w.blue} cast={false} />
+      <Lots of={mushroom('#e8554a')} at={w.mush} cast={false} />
     </>
   )
 }
 
-const Pillar = ({ x, y = 0, z, h = 4, c = '#e6ddc8', r = 0.36 }: { x: number; y?: number; z: number; h?: number; c?: string; r?: number }) => (
-  <group position={[x, y, z]}><M g="cyl" a={[r, r * 1.15, h, 10]} c={c} p={[0, h / 2, 0]} o={0.04} /><M g="rbox" a={[r * 3, 0.28, r * 3, 2, 0.06]} c={c} p={[0, h, 0]} o={0.04} /><M g="rbox" a={[r * 3, 0.28, r * 3, 2, 0.06]} c={c} p={[0, 0.14, 0]} o={0.04} /></group>
-)
-const BUILD: Record<ModuleId, () => React.ReactNode> = {
-  english: () => <>{[-2.6, 2.6].map(x => <group key={x}><Pillar x={x} z={0} h={4.4} /><Pillar x={x} z={-3} h={3.4} c="#d3c9b2" /></group>)}<M g="torus" a={[2.6, 0.38, 8, 24, Math.PI]} c="#e6ddc8" p={[0, 4.4, 0]} o={0.05} />
-    <Sign text=";" w={2} h={2.6} max={3} font="display" c="#ffffff" position={[0, 5.2, 0.05]} />{[[-1.2, 0.2], [0.4, 0.45], [1.6, 0.25]].map(([x, y], i) => <M key={i} g="rbox" a={[1.2, 0.5, 0.8, 2, 0.08]} c="#c5bba3" p={[x, y, -2.6 + i * 0.3]} r={[0, i, 0]} o={0.035} />)}</>,
-  math: () => <>{[0, 1, 2, 3, 4].map(i => <M key={i} g="rbox" a={[6.4 - i * 1.15, 0.9, 5 - i * 0.9, 2, 0.08]} c={i % 2 ? '#f0cf7a' : '#e2b85a'} p={[0, 0.45 + i * 0.9, -1.4]} o={0.045} />)}<M g="cyl" a={[0.09, 0.09, 6.6, 8]} c="#fff3a0" glow={1.7} p={[0, 4.4, -1.4]} r={[0, 0, -1.1]} /><Bob position={[0, 6.4, -1.4]} spin={0.8}><M g="oct" a={[0.7, 0]} c="#ffd257" glow={1.5} /></Bob></>,
-  reading: () => <><M g="cyl" a={[1.7, 2.5, 5.6, 11]} c="#7a5a78" p={[0, 2.8, -2]} o={0.06} flat />{[[0, 7, -2, 2.9], [-2.2, 6, -1.6, 2], [2.2, 6.1, -1.8, 2.1], [0, 6, -0.4, 1.8]].map(([x, y, z, s], i) => <M key={i} g="ball" a={[1, 18, 14]} c={i % 2 ? '#7a66c0' : '#a18be6'} p={[x, y, z]} s={[s, s * 0.78, s]} o={0.02} />)}
-    <M g="cyl" a={[0.85, 0.85, 0.3, 20]} c="#ffd98a" glow={1.3} p={[0, 1.5, 0.18]} r={[Math.PI / 2, 0, 0]} s={[1, 1, 1.5]} />{[-2.6, 2.6].map((x, i) => [0, 1, 2].map(j => <M key={x + '' + j} g="rbox" a={[1.4 - j * 0.15, 0.34, 1, 2, 0.05]} c={['#c8553d', '#3f7fc2', '#e0b040'][(j + i) % 3]} p={[x, 0.2 + j * 0.36, 0.4]} r={[0, j * 0.4 + i, 0]} o={0.03} />))}</>,
-  science: () => <><M g="cyl" a={[2.5, 2.9, 3, 14]} c="#dff1ee" p={[0, 1.5, -1.6]} o={0.05} /><M g="ball" a={[2.5, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2]} c="#2f8f96" p={[0, 3, -1.6]} o={0.05} /><M g="cyl" a={[0.42, 0.6, 3.6, 12]} c="#ffcf4a" p={[0.4, 5, -0.6]} r={[0.8, 0, -0.25]} o={0.04} />
-    {[[-3.2, 1.6], [3.3, 2.1], [2.7, 1.2], [-2.8, 1]].map(([x, h], i) => <M key={i} g="cone" a={[0.42, h * 2, 6]} c="#7dffe0" glow={1.1} p={[x, h, 0.6 - i * 0.3]} r={[0, 0, x * 0.05]} flat />)}</>,
-  writing: () => <><M g="cone" a={[4, 5.4, 9]} c="#5b3f48" p={[0, 2.5, -2.4]} o={0.06} flat /><M g="cyl" a={[0.9, 1.1, 0.6, 9]} c="#ff9a3c" glow={1.9} p={[0, 4.7, -2.4]} /><M g="rbox" a={[2.2, 2.7, 0.8, 2, 0.12]} c="#3a2a34" p={[0, 1.3, 0.5]} o={0.05} /><M g="rbox" a={[1.3, 1.9, 0.2, 2, 0.1]} c="#ff9a3c" glow={1.5} p={[0, 1, 0.9]} />
-    {[-2.4, 2.4].map(x => <group key={x}><Pillar x={x} z={1.1} h={2} c="#5b3f48" /><Bob position={[x, 2.6, 1.1]} h={0.05} w={7}><M g="cone" a={[0.34, 0.9, 7]} c="#ffb04a" glow={1.8} /></Bob></group>)}</>,
+/** Butterflies over the meadow and gulls over the shore. */
+function Wings() {
+  const ref = useRef<THREE.Group>(null!)
+  const wing = useMemo(() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.5, 1, 0, -0.75, 0, 0, 0.1, 1, 0, -0.75, 0.75, 0, 0.35, 0, 0, 0.1, 0, 0, 0.1, 0.75, 0, 0.35, 0.3, 0, 0.7], 3)); g.computeVertexNormals(); return g }, [])
+  const gull = useMemo(() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.3, 1.1, 0.12, -0.12, 0, 0, 0.25, 1.1, 0.12, -0.12, 2.3, -0.02, 0.35, 0, 0, 0.25], 3)); g.computeVertexNormals(); return g }, [])
+  const list = useMemo(() => Array.from({ length: 26 }, (_, i) => { const bird = i > 17, a = seeded(i, 1) * 6.28, r = bird ? 38 + seeded(i, 2) * 25 : 5 + seeded(i, 2) * 26; return { bird, x: Math.cos(a) * r, z: Math.sin(a) * r, c: bird ? '#ffffff' : ['#ffb52e', '#7dd8ff', '#ff8fb4', '#fff3c0'][i % 4], k: seeded(i, 5) * 9 } }), [])
+  useFrame(s => {
+    const t = s.clock.elapsedTime
+    ref.current.children.forEach((g, i) => { const q = list[i], v = q.bird ? 0.16 : 0.5, R = q.bird ? 12 : 2.4, a = t * v + q.k, x = q.x + Math.cos(a) * R, z = q.z + Math.sin(a * (q.bird ? 1 : 1.7)) * R, y = q.bird ? 13 + Math.sin(a * 2) * 2.5 : Math.max(0.6, height(x, z)) + 1 + Math.sin(t * 2.2 + q.k) * 0.45
+      g.rotation.y = Math.atan2(x - g.position.x, z - g.position.z); g.position.set(x, y, z); const f = q.bird ? Math.sin(t * 4 + q.k) * 0.35 * Math.max(0, Math.sin(t * 0.7 + q.k)) + 0.12 : Math.sin(t * 15 + q.k) * 0.95 + 0.25; g.children[0].rotation.z = f; g.children[1].rotation.z = -f })
+  })
+  return <group ref={ref}>{list.map((q, i) => <group key={i} scale={q.bird ? 0.62 : 0.17}><mesh geometry={q.bird ? gull : wing} material={mat({ c: q.c, two: true, glow: 1 })} raycast={() => null} /><group scale={[-1, 1, 1]}><mesh geometry={q.bird ? gull : wing} material={mat({ c: q.c, two: true, glow: 1 })} raycast={() => null} /></group></group>)}</group>
 }
+
 function Shrine({ id }: { id: ModuleId }) {
-  const s = SHRINES[id], m = MODULES[id], done = useRelic(id), B = BUILD[id], y = height(s.x, s.z)
+  const s = SHRINES[id], m = MODULES[id], done = useRelic(id), B = SHRINE[id], y = height(s.x, s.z)
   return (
     <group position={[s.x, y, s.z]} rotation={[0, s.face, 0]}>
-      <M g="cyl" a={[4.9, 5.2, 0.24, 28]} c="#e6ddc8" p={[0, 0.02, 0]} o={0.04} /><M g="ring" a={[4.2, 4.45, 48]} c={m.theme.accent} glow={done ? 1.9 : 1.1} p={[0, 0.16, 0]} r={[-Math.PI / 2, 0, 0]} />
-      <B />
+      <Plaza accent={m.theme.accent} done={done} /><B />
       <group position={[2.9, 0.14, 2.9]} rotation={[0, -0.5, 0]}><Sitter coat={m.guide.coat} scale={1.05} /></group>
-      <M g="cyl" a={[1.1, 1.5, 46, 20, 1, 1] as number[]} c={m.theme.accent} add two op={done ? 0.1 : 0.2} p={[0, 23, -1.4]} />
-      <Billboard y={9.3}><Sign text={m.section} w={6} h={1.5} max={1.4} font="display" /><Sign text={done ? 'Relic won' : m.shrine} w={6} h={0.6} max={0.5} position={[0, -0.95, 0]} /></Billboard>
+      <Billboard y={id === 'reading' ? 12.6 : 9.8}><Sign text={m.section} w={6} h={1.5} max={1.4} font="display" /><Sign text={done ? 'Relic won' : m.shrine} w={6} h={0.6} max={0.5} position={[0, -0.95, 0]} /></Billboard>
     </group>
   )
 }
@@ -164,22 +199,10 @@ function Billboard({ y, children }: { y: number; children: React.ReactNode }) {
   return <group ref={ref} position={[0, y, 0]}>{children}</group>
 }
 
-function Span() {
-  const whole = useRelic('english'), n = 13, L = BRIDGE.x2 - BRIDGE.x1
-  return (
-    <>
-      {Array.from({ length: n }, (_, i) => {
-        const k = (i + 0.5) / n, there = whole || k < 0.12 || k > 0.8
-        return there && <group key={i} position={[BRIDGE.x1 + k * L, BRIDGE.y - 0.2, BRIDGE.z]}><M g="rbox" a={[L / n - 0.12, 0.36, BRIDGE.half * 2 + 0.3, 2, 0.06]} c={whole && i % 2 ? '#cdeb9a' : '#e6ddc8'} o={0.035} />
-          {i % 3 === 0 && [-1, 1].map(z => <group key={z}><M g="cyl" a={[0.16, 0.2, 1.1, 7]} c="#cbbf9f" p={[0, 0.7, z * 1.6]} o={0.03} /><M g="ball" a={[0.18, 10, 8]} c="#b9f26b" glow={whole ? 1.8 : 0.8} p={[0, 1.35, z * 1.6]} /></group>)}</group>
-      })}
-    </>
-  )
-}
-
+const fishGeo = (c: string) => sculpt('fish', [{ p: [0, 0, 0.05], r: [0.13, 0.22, 0.34], c }, { s: 'cap', p: [0, 0, -0.18], b: [0, 0, -0.36], r: [0.09, 0.03], c, k: 0.08, sq: [0.7, 1, 1] }, { s: 'cap', p: [0, 0, -0.34], b: [0, 0.22, -0.56], r: [0.06, 0.012], c, k: 0.03, sq: [0.6, 1, 1] }, { s: 'cap', p: [0, 0, -0.34], b: [0, -0.2, -0.55], r: [0.06, 0.012], c, k: 0.03, sq: [0.6, 1, 1] }, { s: 'cap', p: [0, 0.16, 0.08], b: [0, 0.34, -0.12], r: [0.07, 0.012], c, k: 0.05, sq: [0.5, 1, 1] }, { p: [0, -0.16, 0.12], r: [0.14, 0.12, 0.26], c: '#ffffff', paint: 0.06 }], 0.024)
 function FishModel({ hidden }: { hidden?: boolean }) {
-  const c = hidden ? '#c8a6ff' : '#9fe0ff'
-  return <Bob spin={1.8} h={0.15}><M g="ball" a={[0.3, 14, 10]} c={c} glow={1.5} s={[0.5, 0.75, 1.15]} /><M g="cone" a={[0.2, 0.32, 3]} c={c} glow={1.5} p={[0, 0, -0.44]} r={[Math.PI / 2, 0, 0]} s={[0.5, 1, 1.3]} /><M g="torus" a={[0.55, 0.025, 6, 28]} c="#ffffff" glow={1.3} r={[0, Math.PI / 2, 0]} /></Bob>
+  const c = hidden ? '#a878ff' : '#38b4ff', hi = hidden ? '#dcc6ff' : '#a6e8ff'
+  return <Bob spin={1.8} h={0.15}><mesh geometry={fishGeo(c)} material={gem} castShadow raycast={() => null} />{[-1, 1].map(k => <M key={k} g="ball" a={[0.035, 10, 8]} c="#1b1230" p={[k * 0.105, 0.05, 0.26]} />)}<M g="torus" a={[0.6, 0.02, 6, 36]} c={hi} glow={1.5} r={[0, Math.PI / 2, 0]} /><group rotation={[0.9, 0.5, 0]}><M g="torus" a={[0.66, 0.011, 6, 36]} c={hi} glow={1.3} /></group></Bob>
 }
 function School() {
   const got = useGame(s => s.fish), lens = useRelic('reading')
@@ -187,34 +210,22 @@ function School() {
 }
 
 function Camp() {
-  const flame = useRef<THREE.Group>(null!), prog = useGame(s => s.progress), y = height(0, 0)
+  const prog = useGame(s => s.progress), y = height(0, 0)
   const cleared = MODULE_IDS.filter(id => prog[id].trial !== null).length
-  useFrame(s => { const t = s.clock.elapsedTime * 7; flame.current.scale.set(1 + Math.sin(t) * 0.08, 1 + Math.sin(t * 1.4) * 0.18, 1) })
   return (
     <group position={[FIRE.x, y, FIRE.z]}>
-      {Array.from({ length: 8 }, (_, i) => <M key={i} g="dodec" a={[0.34, 0]} c="#a59f98" p={[Math.cos(i * 0.785) * 1.1, 0.12, Math.sin(i * 0.785) * 1.1]} o={0.03} />)}
-      {[0, 1, 2].map(i => <M key={i} g="cyl" a={[0.13, 0.13, 1.5, 7]} c="#7d5238" p={[0, 0.24, 0]} r={[Math.PI / 2 - 0.15, i * 1.05, 0]} />)}
-      <group ref={flame} position={[0, 0.3, 0]}><M g="cone" a={[0.52, 1.5, 8]} c="#ff8a3c" glow={1.6} p={[0, 0.75, 0]} /><M g="cone" a={[0.3, 0.95, 8]} c="#fff0a0" glow={1.9} p={[0, 0.5, 0.2]} /></group>
-      {MODULE_IDS.map((id, i) => { const a = -Math.PI / 2 + (i - 2) * 0.5; return (
-        <group key={id} position={[Math.cos(a) * 5.4, 0, Math.sin(a) * 5.4]}><M g="cyl" a={[0.42, 0.55, 1.1, 8]} c="#d8cdb4" p={[0, 0.5, 0]} o={0.04} />{prog[id].trial !== null ? <Bob position={[0, 1.6, 0]} spin={1.2}><M g="oct" a={[0.32, 0]} c={MODULES[id].theme.accent} glow={1.8} /></Bob> : <M g="oct" a={[0.24, 0]} c="#948b78" p={[0, 1.3, 0]} o={0.02} />}</group>) })}
-      <group position={[TAILOR.x, 0, TAILOR.z]} rotation={[0, -2.2, 0]}>
-        <M g="rbox" a={[3, 1, 1, 2, 0.08]} c="#8a5638" p={[0, 0.5, 0.9]} o={0.04} />{[-1, 1].map(k => [0, 1, 2, 3, 4].map(i => <M key={k + '' + i} g="rbox" a={[0.78, 0.12, 1.7, 2, 0.04]} c={i % 2 ? '#fdf1dc' : '#d6476a'} p={[(i - 2) * 0.78, 3.25, 0.2 + k * 0.72]} r={[k * 0.5, 0, 0]} o={0.03} />))}
-        {[-1.4, 1.4].map(x => <M key={x} g="cyl" a={[0.08, 0.08, 3, 7]} c="#7d5238" p={[x, 1.5, 1.1]} o={0.02} />)}{['#2f6fe0', '#d6476a', '#3fae6a'].map((c, i) => <M key={c} g="cyl" a={[0.16, 0.34, 0.8, 10]} c={c} p={[-0.9 + i * 0.9, 1.4, 0.9]} o={0.025} />)}
-        <Sitter coat="chocolate" hat="wizard" position={[0, 0.2, -0.4]} scale={0.95} /><Billboard y={4.7}><Sign text="Tailor" w={3} h={0.8} max={0.7} font="display" /></Billboard>
-      </group>
-      <group position={[FAIR.x, 0, FAIR.z]} rotation={[0, -0.7, 0]}>
-        <M g="cyl" a={[2.1, 2.3, 0.3, 20]} c="#e6ddc8" p={[0, 0.05, -0.4]} o={0.04} /><M g="cyl" a={[1.7, 1.7, 1.9, 12, 1, 1, Math.PI / 2, Math.PI] as number[]} c="#fdf1dc" two p={[0, 1.1, -0.4]} /><M g="cone" a={[2.3, 1.7, 8]} c="#d6476a" p={[0, 2.9, -0.4]} o={0.05} flat /><M g="ball" a={[0.2, 12, 10]} c="#ffd257" glow={1.6} p={[0, 3.85, -0.4]} />
-        {[-3.2, 3.2].map(x => <M key={x} g="cyl" a={[0.08, 0.1, 3.2, 7]} c="#7d5238" p={[x, 1.6, 0.8]} o={0.02} />)}
-        {[-3, -2, -1, 0, 1, 2, 3].map(i => <Bob key={i} position={[i, 2.3 + Math.abs(i) * Math.abs(i) * 0.08, 0.85]} h={0.05}><M g="ball" a={[0.2, 12, 10]} c={['#ffb04a', '#ff7a8a', '#7dd8ff'][(i + 3) % 3]} glow={1.6} s={[1, 1.2, 1]} /></Bob>)}
-        <Sitter coat="flame" position={[-0.4, 0.2, 0.7]} scale={0.8} /><Billboard y={5.3}><Sign text="Festival" w={4} h={0.8} max={0.7} font="display" /></Billboard>
-      </group>
-      <group position={[GATE.x, 0, GATE.z]} rotation={[0, 0.7, 0]}>
-        <M g="torus" a={[2.5, 0.42, 10, 40]} c="#5c6ea8" p={[0, 2.7, 0]} o={0.05} /><M g="cyl" a={[2.9, 3.2, 0.4, 24]} c="#4a5a92" p={[0, 0.1, 0]} o={0.05} />
-        <M g="circle" a={[2.2, 36]} c={cleared >= 2 ? '#8fc4ff' : '#33406e'} glow={cleared >= 2 ? 1.25 : 1} op={0.75} two p={[0, 2.7, 0]} /><Billboard y={6.2}><Sign text="Moon Gate" w={4} h={0.8} max={0.7} font="display" /></Billboard>
-      </group>
+      <Hearth />
+      {MODULE_IDS.map((id, i) => { const a = -Math.PI / 2 + (i - 2) * 0.5, won = prog[id].trial !== null; return (
+        <group key={id} position={[Math.cos(a) * 5.4, -0.1, Math.sin(a) * 5.4]} rotation={[0, i * 0.7, 0]}><Model of={menhir()} o={0.025} />{won ? <Bob position={[0, 1.85, 0]} spin={1.2}><M g="oct" a={[0.32, 0]} c={MODULES[id].theme.accent} glow={1.8} s={[0.8, 1.3, 0.8]} /></Bob> : <M g="oct" a={[0.17, 0]} c={MODULES[id].theme.accent} p={[0, 1.5, 0]} o={0.012} s={[0.8, 1.3, 0.8]} />}</group>) })}
+      <group position={[TAILOR.x, 0, TAILOR.z]} rotation={[0, -2.2, 0]}><Tailoring /><Billboard y={4.9}><Sign text="Tailor" w={3} h={0.8} max={0.7} font="display" /></Billboard></group>
+      <group position={[FAIR.x, 0, FAIR.z]} rotation={[0, -0.7, 0]}><group position={[0, 0, -0.6]}><Tent /></group><Billboard y={6.2}><Sign text="Festival" w={4} h={0.8} max={0.7} font="display" /></Billboard></group>
+      <group position={[GATE.x, 0, GATE.z]} rotation={[0, 0.7, 0]}><MoonGate awake={cleared >= 2} /><Billboard y={7.4}><Sign text="Moon Gate" w={4} h={0.8} max={0.7} font="display" /></Billboard></group>
     </group>
   )
 }
+
+/** A mossy column of rock, worth a fish if you can get up there. */
+const stack = () => build('stack', k => k.raw(moss(sculpt('stack', [{ s: 'cap', p: [0, -0.6, 0], b: [0, 2.6, 0], r: [1.35, 1.02], c: '#a89a94' }, { p: [0, 3.12, 0], r: [1.36, 0.28, 1.36], c: '#a89a94', k: 0.2 }, ...[0, 1, 2, 3, 4].map((i): Blob => ({ s: 'box', p: [Math.sin(i * 1.3) * 0.95, 0.3 + i * 0.5, Math.cos(i * 1.3) * 0.95], r: [0.45, 0.4, 0.4], e: 0.12, t: [0.2 * i, i, 0.2], c: i % 2 ? '#bcaea4' : '#988a88', k: 0.12 }))], 0.17, (x, y, z) => Math.sin(y * 5 + x) * 0.03 + Math.sin(x * 5) * Math.sin(z * 5) * 0.03), '#7cc84a', 0.6), null))
 
 /** The cat's position, shared with the HUD, grass and camera. */
 export const me = new THREE.Vector3(SPAWN[0], height(...SPAWN), SPAWN[1])
@@ -369,9 +380,9 @@ function Player() {
   })
   return (
     <>
-      <group ref={root} rotation={[0, Math.PI, 0]}><Hero anim={anim} /><group ref={trail} visible={false}>{[0, 1, 2, 3].map(i => <M key={i} g="cone" a={[0.45 - i * 0.08, 1.4, 7]} c="#ff9a3c" glow={1.8} op={0.8 - i * 0.15} p={[0, 0.7, -0.7 - i * 0.6]} r={[-Math.PI / 2, 0, 0]} />)}</group></group>
+      <group ref={root} rotation={[0, Math.PI, 0]}><Hero anim={anim} /><group ref={trail} visible={false}>{[0, 1, 2, 3].map(i => <group key={i} position={[0, 0.7, -0.3 - i * 0.6]} rotation={[-Math.PI / 2, 0, 0]}><Flame s={0.95 - i * 0.16} /></group>)}</group></group>
       <mesh ref={shade} rotation={[-Math.PI / 2, 0, 0]} geometry={geo('circle', [0.42, 20])} material={mat({ c: '#16321c', op: 0.35, glow: 1 })} raycast={() => null} />
-      <directionalLight ref={sun} intensity={2.7} color="#fff0cf" castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0008} shadow-normalBias={0.08}><orthographicCamera attach="shadow-camera" args={[-34, 34, 34, -34, 1, 90]} /></directionalLight>
+      <directionalLight ref={sun} intensity={2.8} color="#ffeccb" castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0008} shadow-normalBias={0.08}><orthographicCamera attach="shadow-camera" args={[-34, 34, 34, -34, 1, 90]} /></directionalLight>
       <Burst go={pop} p={popPos} c="#9fe0ff" n={18} />
     </>
   )
@@ -390,7 +401,7 @@ function Flyby() {
   return (
     <>
       <group position={[1.4, height(1.4, 4.2), 4.2]} rotation={[0, 0.2, 0]} scale={1.3}><Hero /></group>
-      <directionalLight position={[16, 30, 24]} intensity={2.7} color="#fff0cf" castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0008} shadow-normalBias={0.08}><orthographicCamera attach="shadow-camera" args={[-34, 34, 34, -34, 1, 90]} /></directionalLight>
+      <directionalLight position={[16, 30, 24]} intensity={2.8} color="#ffeccb" castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0008} shadow-normalBias={0.08}><orthographicCamera attach="shadow-camera" args={[-34, 34, 34, -34, 1, 90]} /></directionalLight>
     </>
   )
 }
@@ -411,13 +422,13 @@ export function World({ title = false }: { title?: boolean }) {
   const high = useGame(s => s.quality === 'high')
   return (
     <>
-      <Sky top="#2f86e4" low="#d6f4f4" /><fog attach="fog" args={['#d6f4f4', 70, 260]} />
-      <hemisphereLight args={['#e4f3ff', '#7fa06a', 1.45]} />
-      <Clouds n={16} r={165} y={26} size={2.2} />
-      <Land /><Sea /><Grass key={high ? 'h' : 'l'} n={high ? (touchy() ? 18000 : 34000) : 6000} /><Woods /><Span /><Camp /><School />
+      <Sky top="#2f7fe0" low={HAZE} sun={SUN} /><fog attach="fog" args={[HAZE, 80, 290]} />
+      <hemisphereLight args={['#cfe4ff', '#93a070', 1.3]} />
+      <Ridges /><Clouds n={15} r={210} y={34} size={3.1} />
+      <Land /><Sea /><Wings /><Grass key={high ? 'h' : 'l'} n={high ? (touchy() ? 11000 : 22000) : 4000} /><Woods /><Span whole={useRelic('english')} /><Camp /><School />
       {MODULE_IDS.map(id => <Shrine key={id} id={id} />)}
-      {PILLARS.map((p, i) => <group key={i} position={[p.x, p.top - 3.4, p.z]}><M g="cyl" a={[1.25, 1.5, 3.4, 9]} c="#b7ad9c" p={[0, 1.7, 0]} o={0.05} flat /><M g="cyl" a={[1.42, 1.3, 0.3, 9]} c="#7ed04c" p={[0, 3.26, 0]} o={0.04} /></group>)}
-      {ISLES.slice(1).map(([x, z, , y], i) => <M key={i} g="cyl" a={[0.5, 0.8, 26, 12, 1, 1] as number[]} c="#9fe0ff" add two op={0.16} p={[x, y + 13, z]} />)}
+      {PILLARS.map((p, i) => <group key={i} position={[p.x, p.top - 3.4, p.z]}><Model of={stack()} o={0.04} /></group>)}
+      {ISLES.slice(1).map(([x, z, , y], i) => <Beam key={i} c="#9fe0ff" r={0.8} h={26} op={0.4} position={[x, y + 13, z]} />)}
       <Motes n={high ? 70 : 24} r={46} h={9} size={0.09} c="#fff6bf" />
       {title ? <Flyby /> : <><Player /><Litter /><Pace /></>}
     </>

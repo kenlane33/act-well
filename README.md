@@ -67,3 +67,11 @@ There is no account and no server, so devices do not sync by themselves.
 | `src/modules` | The learning content. `bank.tsx` holds extra questions for every hall |
 | `src/games` | The festival games. `data.ts` holds everything they ask |
 | `src/world` | The island, menus and save screen |
+
+## How it is drawn
+
+There are no model or texture files. Everything is made in code when the game starts.
+
+- `src/engine/sculpt.ts` turns soft blobs that melt together into one smooth model. The cats, guardians and rocks use it.
+- `src/engine/nature.tsx` holds trees, flowers, clouds, fire and light. `src/world/Buildings.tsx` holds the shrines and the camp.
+- *Settings* has a lighter graphics mode, without shadows and glow. The island switches to it by itself if a device is too slow.

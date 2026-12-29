@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { Hero, restAnim } from '../engine/Cat'
 import { sfx } from '../engine/audio'
+import { Basin } from '../engine/stage'
 import { M, Move, Sign, Tablet } from '../engine/toon'
 import type { Module, PlayProps } from '../lesson/types'
 import { Chips, Help, Say, Scene, Tally, type Note } from '../lesson/ui'
@@ -104,8 +105,7 @@ function Crossing({ span, joint, go, theme, onEnd }: { span: Span; joint: Joint 
   )
   return (
     <>
-      <M g="circle" a={[8.5, 40]} c="#2fa7c4" p={[0, -3, 0]} r={[-Math.PI / 2, 0, 0]} />
-      <M g="ring" a={[8.1, 8.4, 48]} c="#e9fbff" glow={1} p={[0, -2.98, 0]} r={[-Math.PI / 2, 0, 0]} />
+      <Basin theme={theme} y={-3} />
       {slab(span.left, -1, span.weak === 'left')}{slab(span.right, 1, span.weak === 'right')}
       <group ref={stone} position={[0, 1.2, 0]}>
         <M g="rbox" a={[1.3, 0.72, 2.1, 3, 0.14]} c={theme.accent} o={0.045} />
