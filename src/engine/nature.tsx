@@ -170,7 +170,7 @@ export function Beam({ c, r = 1.3, h = 46, op = 0.5, ...rest }: { c: string; r?:
   let m = beams.get(c + op)
   if (!m) beams.set(c + op, m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { c: { value: new THREE.Color(c) }, op: { value: op }, t: wind },
     vertexShader: 'varying float h; varying float f; varying float a; void main(){ h=uv.y; a=uv.x; vec4 v=modelViewMatrix*vec4(position,1.); f=abs(dot(normalize(normalMatrix*normal),normalize(-v.xyz))); gl_Position=projectionMatrix*v; }',
-    fragmentShader: 'varying float h; varying float f; varying float a; uniform vec3 c; uniform float op; uniform float t; void main(){ float s=.75+.25*sin(a*37.7+t*.7)*sin(a*62.8-t*.5); gl_FragColor=vec4(c*1.15,op*pow(f,1.6)*pow(1.-h,1.4)*s); }' }))
+    fragmentShader: 'varying float h; varying float f; varying float a; uniform vec3 c; uniform float op; uniform float t; void main(){ float s=.75+.25*sin(a*37.7+t*.7)*sin(a*62.8-t*.5); gl_FragColor=vec4(c*1.15,op*pow(clamp(f,0.,1.),1.6)*pow(clamp(1.-h,0.,1.),1.4)*s); }' }))
   return <mesh position={rest.position} scale={[r, h, r]} material={m} raycast={() => null} renderOrder={2}><cylinderGeometry args={[0.8, 1, 1, 26, 1, true]} /></mesh>
 }
 export const fallMat = once(() => new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, uniforms: { t: wind }, vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',

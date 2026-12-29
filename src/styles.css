@@ -210,3 +210,4 @@ textarea { font: 400 19px/1.5 var(--book); background: var(--cream); color: var(
 @media (max-height: 520px) and (min-aspect-ratio: 6/5) { .hud > .mute, .title .mute { top: 8px } .hud > .mute { right: calc(8px + var(--sr)) } .hud .hud-tr { right: calc(58px + var(--sr)) } }
 @media (max-width: 520px) and (max-aspect-ratio: 6/5) { .hud > .mute { right: 12px; top: calc(68px + var(--st)) } .hud .hud-tr { right: 12px } }
 @media (max-width: 1200px) and (min-width: 521px) { .hud-tr { max-width: 58vw; flex-wrap: nowrap; gap: 6px } .hud-tr .btn { padding: 8px 10px; font-size: 16px } .hud-tl { max-width: 34vw } .lesson-top nav { flex-wrap: nowrap; overflow-x: auto; flex: 1 1 0; scrollbar-width: none } .lesson-top .dot { flex: none } .lesson-top .dot span { white-space: nowrap } }
+@media (min-width: 521px) and (max-width: 820px) and (min-height: 521px) { .hud-tr { flex-wrap: wrap; max-width: 52vw } }

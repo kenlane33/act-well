@@ -1,6 +1,7 @@
 import { Component, Suspense, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Bloom, BrightnessContrast, EffectComposer, HueSaturation, Vignette } from '@react-three/postprocessing'
+import { Effect, EffectPass } from 'postprocessing'
 import { create } from 'zustand'
 import * as THREE from 'three'
 import { calm, useGame } from '../store'
@@ -32,6 +33,34 @@ class Guard extends Component<{ children: ReactNode }, { bad: boolean }> {
 
 function Contents() { return <Suspense fallback={null}>{useStage(s => s.node)}</Suspense> }
 
+/*
+ * One pixel that is not a number is enough to turn the whole picture white, because the glow spreads it everywhere.
+ * Some graphics cards make them where others do not, so they are stopped twice: as each surface is
+ * drawn, and again just before the glow.
+ */
+const SOUND = '(c.r>=0.&&c.r<=24.)?c.r:(c.r>24.?24.:0.),(c.g>=0.&&c.g<=24.)?c.g:(c.g>24.?24.:0.),(c.b>=0.&&c.b<=24.)?c.b:(c.b>24.?24.:0.)'
+THREE.ShaderChunk.colorspace_fragment += `\n{ vec4 c=gl_FragColor; gl_FragColor=vec4(${SOUND},(c.a>=0.&&c.a<=1.)?c.a:(c.a>1.?1.:0.)); }\n`
+class Clean extends Effect { constructor() { super('Clean', `void mainImage(const in vec4 c, const in vec2 uv, out vec4 o){ o=vec4(${SOUND},1.); }`) } }
+function Sieve() { const camera = useThree(s => s.camera), pass = useMemo(() => new EffectPass(camera, new Clean()), [camera]); return <primitive object={pass} dispose={null} /> }
+
+/** Looks at the finished picture now and then. If it is blank white, the light renderer takes over, which has no glow to go wrong. */
+function Watch() {
+  const n = useRef(0), next = useRef(0), white = useRef(0)
+  useFrame(({ gl }) => {
+    const now = performance.now()
+    if (document.hidden || now < next.current) return
+    next.current = now + (n.current++ < 12 ? 500 : 4000)
+    const g = gl.getContext(), w = g.drawingBufferWidth, h = g.drawingBufferHeight, px = new Uint8Array(4)
+    gl.setRenderTarget(null)
+    for (let i = 0; i < 9; i++) {
+      g.readPixels(Math.floor(w * (0.3 + 0.2 * (i % 3))), Math.floor(h * (0.3 + 0.2 * Math.floor(i / 3))), 1, 1, g.RGBA, g.UNSIGNED_BYTE, px)
+      if (Math.min(px[0], px[1], px[2]) < 246) { white.current = 0; return }
+    }
+    if (++white.current > 1) { useGame.setState({ quality: 'low' }); useGame.getState().say('The rich graphics did not work on this device, so the game switched to lighter ones.') }
+  }, 2)
+  return null
+}
+
 export function Stage() {
   const high = useGame(s => s.quality === 'high')
   return (
@@ -39,8 +68,10 @@ export function Stage() {
       <Canvas className="stage" flat shadows={high ? 'percentage' : false} dpr={high ? [1, 1.75] : 1}
         gl={{ antialias: !high, powerPreference: 'high-performance' }} camera={{ fov: 45, near: 0.1, far: 420, position: [0, 5, 14] }}>
         <Wind /><Contents /><Emitted />
+        {high && <Watch />}
         {high && (
           <EffectComposer multisampling={4}>
+            <Sieve />
             <Bloom luminanceThreshold={1} luminanceSmoothing={0.15} intensity={0.7} mipmapBlur />
             <HueSaturation saturation={0.04} /><BrightnessContrast brightness={0.01} contrast={0.07} />
             <Vignette offset={0.25} darkness={0.3} />
@@ -102,9 +133,9 @@ export function Sky({ top, low, r = 300, sun = SKY_SUN, warm = '#ffe6b8' }: { to
       ${NOISE}
       float fbm(vec3 p){ return noise3(p)*.5+noise3(p*2.1)*.27+noise3(p*4.3)*.15+noise3(p*8.7)*.08; }
       void main(){ vec3 d=normalize(v); float h=clamp(d.y,0.,1.); vec3 c=mix(b,a,smoothstep(0.,.62,pow(h,.72))); c=mix(c,a*a*1.05,smoothstep(.45,1.,h)*.45);
-        float s=max(dot(d,sd),0.); c=mix(c,w,smoothstep(.28,0.,h)*(.18+.5*pow(s,3.)));
-        c+=w*(pow(s,9.)*.16+pow(s,60.)*.35); c=mix(c,vec3(1.5,1.38,1.12),smoothstep(.9972,.9979,s));
-        vec2 q=d.xz/(d.y+.16); float n=fbm(vec3(q.x*1.1+t*.006,q.y*2.6,1.7)); float k=smoothstep(.52,.74,n)*smoothstep(.04,.26,d.y)*.72; vec3 cl=mix(vec3(1.02,.99,.98),mix(a,vec3(1.),.62),smoothstep(.55,.86,n)*.55); c=mix(c,cl+w*pow(s,5.)*.12,k);
+        float s=max(dot(d,sd),0.); c=mix(c,w,smoothstep(.28,0.,h)*(.18+.5*pow(max(s,1e-4),3.)));
+        c+=w*(pow(max(s,1e-4),9.)*.16+pow(max(s,1e-4),60.)*.35); c=mix(c,vec3(1.5,1.38,1.12),smoothstep(.9972,.9979,s));
+        vec2 q=d.xz/(d.y+.16); float n=fbm(vec3(q.x*1.1+t*.006,q.y*2.6,1.7)); float k=smoothstep(.52,.74,n)*smoothstep(.04,.26,d.y)*.72; vec3 cl=mix(vec3(1.02,.99,.98),mix(a,vec3(1.),.62),smoothstep(.55,.86,n)*.55); c=mix(c,cl+w*pow(max(s,1e-4),5.)*.12,k);
         gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
       }`,
@@ -205,7 +236,7 @@ const pool = (deep: string, pale: string, R: number) => { const key = deep + pal
     vec2 h(vec2 p){ return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5); }
     float cell(vec2 p){ vec2 i=floor(p), f=fract(p); float c=8., d=8.; for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y), o=.5+.5*sin(t*.7+6.28*h(i+g)); float q=length(g+o-f); if(q<c){d=c;c=q;} else if(q<d) d=q; } return d-c; }
     void main(){ float r=length(w)/R, n=noise3(vec3(w*.7+t*.12,t*.2)), m=noise3(vec3(w*2.2-t*.2,t*.3)); vec3 c=mix(a,b,smoothstep(.35,1.05,r+n*.25)); c*=.86+.26*n; float l=1.-smoothstep(.01,.11,cell(w*.55+vec2(n,m)*.35)); c=mix(c,mix(b,vec3(1.),.6),l*(.22+.35*smoothstep(.5,1.,r)));
-      float s=smoothstep(.80,.88,m)*smoothstep(.5,.7,n); c+=vec3(.6,.58,.5)*s; float f=smoothstep(.955,.975,r+(m-.5)*.05)+(smoothstep(.90,.91,r+(n-.5)*.05)-smoothstep(.92,.935,r+(n-.5)*.05))*.6; c=mix(c,vec3(1.),clamp(f,0.,1.)*.85); c=mix(c,vec3(.8,.92,1.),pow(1.-normalize(e).y,3.)*.4); gl_FragColor=vec4(c,1.);
+      float s=smoothstep(.80,.88,m)*smoothstep(.5,.7,n); c+=vec3(.6,.58,.5)*s; float f=smoothstep(.955,.975,r+(m-.5)*.05)+(smoothstep(.90,.91,r+(n-.5)*.05)-smoothstep(.92,.935,r+(n-.5)*.05))*.6; c=mix(c,vec3(1.),clamp(f,0.,1.)*.85); c=mix(c,vec3(.8,.92,1.),pow(clamp(1.-normalize(e).y,0.,1.),3.)*.4); gl_FragColor=vec4(c,1.);
     #include <colorspace_fragment>
     }` })); return m }
 /** An island holding a pool, for the chambers that are played over water. */

@@ -24,11 +24,11 @@ const PAINT = `
     if(s==2){ p.y/=max(.16,abs(cos(a*1.7+v*6.))); float w=.5*(1.-p.x*p.x)*(1.+.25*p.x); lit=.8+.35*step(0.,p.y)-.2*smoothstep(.05,.0,abs(p.y)); return smoothstep(w,w-.09,abs(p.y))*step(abs(p.x),1.); }
     if(s==3){ float n=noise3(vec3(p*1.7+v*20.,age*1.4)); lit=.82+.3*q.y; return smoothstep(1.,.25,r+n*.55)*.55; }
     if(s==4){ lit=1.+.8*smoothstep(.3,.0,length(q-vec2(-.35,.4))); return smoothstep(1.,.9,r)*(.16+.84*smoothstep(.68,.9,r))+.8*smoothstep(.2,.08,length(q-vec2(-.35,.4))); }
-    if(s==5){ float k=6.2832/6., an=mod(atan(q.y,q.x)+a+k*.5,k)-k*.5; vec2 m=r*vec2(cos(an),abs(sin(an))); return smoothstep(.13,.05,m.y)*step(m.x,.95)+smoothstep(.1,.04,abs(m.y-(m.x-.5)*.8))*step(.5,m.x)*step(m.x,.82); }
+    if(s==5){ float k=6.2832/6., an=mod(atan(q.y+1e-5,q.x)+a+k*.5,k)-k*.5; vec2 m=r*vec2(cos(an),abs(sin(an))); return smoothstep(.13,.05,m.y)*step(m.x,.95)+smoothstep(.1,.04,abs(m.y-(m.x-.5)*.8))*step(.5,m.x)*step(m.x,.82); }
     if(s==6){ p.y/=max(.12,abs(cos(a*2.3+v*9.))); lit=.7+.5*abs(cos(a*2.3+v*9.)); return step(abs(p.x),.62)*step(abs(p.y),.62); }
     vec2 b=abs(p); lit=1.25-.5*step(p.x*.6,p.y); return smoothstep(1.,.93,b.x*1.5+b.y);
   }`
-const TAIL = 'if(al<.012) discard; gl_FragColor=vec4(tint*lit,al);\n#include <colorspace_fragment>\n'
+const TAIL = 'if(!(al>.012)) discard; gl_FragColor=vec4(tint*lit,min(al,1.));\n#include <colorspace_fragment>\n'
 /** Half the height of the picture in real pixels, so that a size means metres at any zoom. */
 const half = { value: 400 }
 
@@ -79,7 +79,7 @@ const VERT = `
       al=smoothstep(0.,.12,a)*smoothstep(1.,.55,a); s=1.+j.z*a;
     }
     s*=.6+.8*seed.w; float tw=.5+.5*sin(T*(1.5+2.5*seed.z)+seed.x*60.); al*=1.-k.y*(1.-tw*tw); turn=seed.y*6.3+T*k.z*(seed.x>.5?1.:-1.); sd=seed.w; tint=mix(ca,cb,seed.z);
-    vec4 m=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*m; float z=max(.05,-m.z); al*=smoothstep(.3,1.6,z);
+    vec4 m=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*m; float z=max(.05,-m.z); al*=mv==0?smoothstep(1.4,4.,z):smoothstep(.3,1.6,z);
     gl_PointSize=clamp(s*k.w*length(modelMatrix[0].xyz)*projectionMatrix[1][1]*px/z,1.5,420.);
   }`
 const FRAG = `varying vec3 tint; varying float al; varying float turn; varying float sd; varying float ag; uniform float op; uniform int sh; ${NOISE} ${PAINT}
