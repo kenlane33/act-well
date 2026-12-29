@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 import { HALL_LIST, MODULES } from './modules'
+import { HINTS } from './lesson/hints'
 import { BRIDGE, FISH, height, SHRINES, PILLARS } from './world/terrain'
 
 const mods = HALL_LIST, qs = mods.flatMap(m => m.questions)
@@ -28,4 +29,10 @@ test('shrines, pillars and moonfish stand on dry land', () => {
   for (const s of Object.values(SHRINES)) expect(height(s.x, s.z)).toBeGreaterThan(1.5)
   for (const p of PILLARS) expect(height(p.x, p.z)).toBeGreaterThan(0.8)
   for (const f of FISH) expect({ id: f.id, dry: height(f.x, f.z) > 0.6 }).toEqual({ id: f.id, dry: true })
+})
+test('every chamber has help that ends in an answer', () => {
+  const ids = mods.flatMap(m => m.steps.map(s => s.id))
+  expect(new Set(ids).size).toBe(ids.length)
+  expect(Object.keys(HINTS).sort()).toEqual([...ids].sort())
+  for (const rounds of Object.values(HINTS)) for (const r of rounds) { expect(r.length).toBe(3); for (const l of r) expect(l.length).toBeGreaterThan(8) }
 })

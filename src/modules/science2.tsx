@@ -3,7 +3,7 @@ import { Hero } from '../engine/Cat'
 import { sfx } from '../engine/audio'
 import { Bob, M, Move, Sign, type V3 } from '../engine/toon'
 import type { Module, PlayProps } from '../lesson/types'
-import { Dial, Say, Scene, Tally, type Note } from '../lesson/ui'
+import { Dial, Help, Say, Scene, Tally, type Note } from '../lesson/ui'
 
 /* ---------- Chamber 1: read one graph to be able to read the next ---------- */
 function Plot({ title, x, y, xs, ys, f, to, dots = [], label }: { title: string; x: string; y: string; xs: number[]; ys: number[]; f: (n: number) => number; to: [number, number]; dots?: [number, number][]; label: string }) {
@@ -44,7 +44,7 @@ function Dive({ theme, solved, solve }: PlayProps) {
       <Plot title="Figure 2. Bubble size at each pressure" x="Pressure" y="Size (mL)" xs={[1, 2, 3, 4, 5, 6]} ys={[0, 2, 4, 6, 8, 10, 12]} f={size} to={[1, 6]} dots={done ? [[D.p, D.want]] : []} label="Bubble size falls as pressure rises: 12 mL at 1, 6 at 2, 4 at 3, 3 at 4, 2.4 at 5 and 2 at 6." />
       <Dial id="press" label="Pressure you need" value={p} min={1} max={6} disabled={done} onChange={setP} /><Dial id="depth" label="Depth to dive" value={d} min={0} max={60} step={5} show={d + ' m'} disabled={done} onChange={setD} />
       {!done && <button className="btn" onClick={go}>Lower the bell</button>}
-      <Say note={note} /><Tally have={won} of={3} what="dives done" />
+      <Say note={note} /><Help k="dive" at={i} off={done} /><Tally have={won} of={3} what="dives done" />
       {done && i < 2 && <button className="btn" onClick={() => { setI(i + 1); setNote(null) }}>Next dive</button>}
     </>
   )
@@ -88,7 +88,7 @@ function Wheel({ theme, solved, solve }: PlayProps) {
       {!done && <button className="btn" disabled={left === 0} onClick={read}>Take a reading <small>{left} left</small></button>}
       {got.length > 0 && <table><tbody><tr><th>Crank</th>{[...got].sort((a, b) => a - b).map(v => <td key={v}>{v}</td>)}</tr><tr><th>Output</th>{[...got].sort((a, b) => a - b).map(v => <td key={v}>{K.f[v]}</td>)}</tr></tbody></table>}
       {got.length >= 3 && !done && <div className="stack">{KINDS.map((t, k) => <button key={t} className="opt" onClick={() => say(k)}>{t}</button>)}</div>}
-      <Say note={note} />{left === 0 && !done && <button className="btn quiet" onClick={() => { setGot([]); setNote(null) }}>Clear the readings and start again</button>}<Tally have={won} of={4} what="machines understood" />
+      <Say note={note} /><Help k="wheel" at={i} off={done} />{left === 0 && !done && <button className="btn quiet" onClick={() => { setGot([]); setNote(null) }}>Clear the readings and start again</button>}<Tally have={won} of={4} what="machines understood" />
       {done && i < MACHINES.length - 1 && <button className="btn" onClick={() => { setI(i + 1); setGot([]); setX(1); setNote(null) }}>Next machine</button>}
     </>
   )
@@ -125,7 +125,7 @@ function Brew({ theme, solved, solve }: PlayProps) {
       <div className="chips" role="group" aria-label="Ingredients"><span className="chips-label">Add to the cauldron, one or several</span>{HERBS.map((h, k) => <button key={h.n} className={'chip' + (mix.includes(k) ? ' on' : '')} aria-pressed={mix.includes(k)} disabled={done || !left} onClick={() => flip(k)}>{h.n}</button>)}</div>
       {!done && <button className="btn" disabled={!mix.length || !left} onClick={brew}>Brew and see <small>{left} {left === 1 ? 'test' : 'tests'} left</small></button>}
       {log.length > 0 && <table><thead><tr><th>Test</th><th>In the mix</th><th>Result</th></tr></thead><tbody>{log.map((l, k) => <tr key={k}><td>{k + 1}</td><td>{name(l.mix)}</td><td>{l.lit ? 'Glows' : 'Dark'}</td></tr>)}</tbody></table>}
-      <Say note={note} />
+      <Say note={note} /><Help k="brew" at={i} off={done} />
       {log.length > 0 && !done && <div className="chips" role="group" aria-label="Name the cause"><span className="chips-label">When you can prove it, name the cause</span>{C.all.map(h => <button key={h.join()} className="chip" onClick={() => name2(h)}>{name(h)}</button>)}</div>}
       {!left && !done && <button className="btn quiet" onClick={() => { setLog([]); setMix([]); setNote(null); setTurn(t => t + 1) }}>Fresh cauldron, new recipe</button>}
       <Tally have={won} of={2} what="recipes proved" />

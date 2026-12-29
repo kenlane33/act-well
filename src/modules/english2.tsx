@@ -5,7 +5,7 @@ import { Hero } from '../engine/Cat'
 import { sfx } from '../engine/audio'
 import { M, Move, Sign, Tablet } from '../engine/toon'
 import type { Module, PlayProps } from '../lesson/types'
-import { Chips, Say, Scene, Tally, type Note } from '../lesson/ui'
+import { Chips, Help, Say, Scene, Tally, type Note } from '../lesson/ui'
 
 /* ---------- Chamber 1: slash away the vines that hide the subject ---------- */
 // '/' separates pieces. A piece starting with * is cuttable; one starting with ! is the subject.
@@ -49,7 +49,7 @@ function Slash({ theme, solved, solve }: PlayProps) {
       <p>Extra phrases have grown over this sentence like vines. Tap each vine to slash it. Leave the subject standing.</p>
       <div className="line">{parts.map((p, j) => <button key={i + '' + j} className={'word vine' + (cut.includes(j) ? ' off' : '')} disabled={done} onClick={() => slash(j)}>{p.slice(1).replace(/^,\s*|,$/g, '')}</button>)}<span><mark>{done ? V.v[V.a] : '?'}</mark> {V.end}</span></div>
       {clear && !done && <div className="row">{V.v.map((v, k) => <button key={v} className="btn" onClick={() => verb(k)}>{v}</button>)}</div>}
-      <Say note={note ?? { t: 'Of, near, along with, behind: words like these start a vine.', k: 'hint' }} /><Tally have={won} of={5} what="sentences cleared" />
+      <Say note={note ?? { t: 'Of, near, along with, behind: words like these start a vine.', k: 'hint' }} /><Help k="slash" at={i} off={done} /><Tally have={won} of={5} what="sentences cleared" />
       {done && i < VINES.length - 1 && <button className="btn" onClick={() => { setI(i + 1); setCut([]); setNote(null) }}>Next sentence</button>}
     </>
   )
@@ -98,7 +98,7 @@ function Post({ theme, solved, solve }: PlayProps) {
       <p>Parcels roll in with a word missing. Send each one down the right chute. Beat the end of the belt for an express delivery; a parcel that reaches the end simply waits.</p>
       {!over ? <><p className="claim"><small>{line.length} {line.length === 1 ? 'parcel' : 'parcels'} to go</small>{L.s}</p>
         <Chips label="Send it to" options={L.o.map((t, v) => ({ v, t }))} value={pick} disabled={pick !== null} onPick={route} /></> : <p className="claim">The belt is empty. {quick} of 9 went express.</p>}
-      <Say note={note} />{pick !== null && !over && <button className="btn" onClick={next}>{line.length === 1 && pick === L.a ? 'Close the post office' : 'Next parcel'}</button>}
+      <Say note={note} /><Help k="post" at={line[0] ?? 0} off={over || pick !== null} />{pick !== null && !over && <button className="btn" onClick={next}>{line.length === 1 && pick === L.a ? 'Close the post office' : 'Next parcel'}</button>}
       <Tally have={ok} of={9} what="parcels delivered" />
     </>
   )
@@ -109,15 +109,15 @@ const TIMES = ['Past', 'Present', 'Future']
 const WINDS = [
   { w: 'Last winter the river froze, and the boats ___ until spring.'.split(' '), clue: [0, 1, 4], t: 0, o: ['wait', 'waited', 'will wait'], a: 1, why: '“Last winter” and “froze” both point to the past, so the boats waited.' },
   { w: 'Every morning the baker opens at six and ___ the ovens.'.split(' '), clue: [0, 1, 4], t: 1, o: ['lights', 'lit', 'had lit'], a: 0, why: '“Every morning” and “opens” describe a habit, so the present tense matches: lights.' },
-  { w: 'By the time the bell rang, the thief ___ already.'.split(' '), clue: [0, 5, 8], t: 0, o: ['escapes', 'has escaped', 'had escaped'], a: 2, why: 'Two past events. The earlier one takes “had”: first the escape, then the bell.' },
-  { w: 'Since 2019 the choir ___ in this hall every week.'.split(' '), clue: [0, 1], t: 1, o: ['sings', 'has sung', 'had sung'], a: 1, why: '“Since” starts in the past and reaches now. That bridge is “has sung.”' },
+  { w: 'By the time the bell rang, the thief ___ already.'.split(' '), clue: [0, 2, 5, 9], t: 0, o: ['escapes', 'has escaped', 'had escaped'], a: 2, why: 'Two past events. The earlier one takes “had”: first the escape, then the bell.' },
+  { w: 'Since 2019 the choir ___ in this hall every week.'.split(' '), clue: [0, 1, 8, 9], t: 1, o: ['sings', 'has sung', 'had sung'], a: 1, why: '“Since” starts in the past and reaches now. That bridge is “has sung.”' },
 ]
 const bare = (w: string) => w.replace(/[.,]/g, '')
 function Vane({ theme, solved, solve }: PlayProps) {
   const [i, setI] = useState(0), [clue, setClue] = useState<number | null>(null), [won, setWon] = useState(0), [note, setNote] = useState<Note>(null)
   const W = WINDS[i], hit = clue !== null && W.clue.includes(clue), done = won > i, turn = hit ? (W.t === 0 ? 0.95 : W.t === 1 ? 0 : -0.95) : 0
   const look = (j: number) => { if (done || hit) return; setClue(j); if (W.clue.includes(j)) { sfx('good'); setNote({ t: `“${bare(W.w[j])}” swings the vane to the ${TIMES[W.t].toLowerCase()}. Which verb fits?`, k: 'good' }) } else { sfx('bad'); setNote({ t: `“${bare(W.w[j])}” could belong to any time. Find a word that tells you when.`, k: 'bad' }) } }
-  const verb = (k: number) => { if (k === W.a) { sfx('good'); setWon(i + 1); setNote({ t: W.why, k: 'good' }); if (i === WINDS.length - 1 && !solved) solve() } else { sfx('bad'); setNote({ t: 'The vane shudders. That form does not agree with the clue you found.', k: 'bad' }) } }
+  const verb = (k: number) => { if (k === W.a) { sfx('good'); setWon(i + 1); setNote({ t: W.why, k: 'good' }); if (i === WINDS.length - 1 && !solved) solve() } else { sfx('bad'); setNote({ t: `Read it back: “${W.w.map(w => /_/.test(w) ? W.o[k] : w).join(' ')}” The vane shudders. ${['Which form shows it is over?', 'Which form shows it still happens today?'][W.t]}`, k: 'bad' }) } }
   return (
     <>
       <Scene theme={theme} at={[0, 5.2, 12]} look={[0, 2.2, 0]} wide={14} burst={won} burstAt={[0, 4.2, -1.6]}>
@@ -131,7 +131,7 @@ function Vane({ theme, solved, solve }: PlayProps) {
       <p>First tap a word that tells you <b>when</b>. The vane will turn. Then choose the verb that agrees with it.</p>
       <div className="line pickline">{W.w.map((w, j) => /_/.test(w) ? <mark key={j}>{done ? W.o[W.a] : '?'}</mark> : <button key={j} className={'plain' + (clue === j ? (hit ? ' ok' : ' no') : '')} disabled={done || hit} onClick={() => look(j)}>{w}</button>)}</div>
       {hit && !done && <div className="row">{W.o.map((o, k) => <button key={o} className="btn" onClick={() => verb(k)}>{o}</button>)}</div>}
-      <Say note={note} /><Tally have={won} of={4} what="winds read" />
+      <Say note={note} /><Help k="vane" at={i} off={done} /><Tally have={won} of={4} what="winds read" />
       {done && i < WINDS.length - 1 && <button className="btn" onClick={() => { setI(i + 1); setClue(null); setNote(null) }}>Next wind</button>}
     </>
   )

@@ -3,7 +3,7 @@ import { Hero, Sitter } from '../engine/Cat'
 import { sfx } from '../engine/audio'
 import { Bob, M, Move, Sign } from '../engine/toon'
 import type { Module, PlayProps } from '../lesson/types'
-import { Chips, Dial, Say, Scene, Tally, type Note } from '../lesson/ui'
+import { Chips, Dial, Help, Say, Scene, Tally, type Note } from '../lesson/ui'
 
 /* ---------- Chamber 1: a crystal graph you can walk through ---------- */
 const TEMPS = [5, 10, 15, 20, 25, 30], FROST = [8, 14, 18, 12, 6, 2], SUNB = [1, 4, 9, 16, 22, 17]
@@ -38,7 +38,7 @@ function Graph({ theme, solved, solve }: PlayProps) {
       <Dial id="temp" label="Walk to" value={TEMPS[p]} min={5} max={30} step={5} show={TEMPS[p] + ' °C'} onChange={v => { setP(TEMPS.indexOf(v)); setNote(null) }} />
       {won === i ? <button className="btn" onClick={() => { if (p === T.a) { sfx('good'); setWon(i + 1); setNote({ t: T.why, k: 'good' }); if (i === 2 && !solved) solve() } else { sfx('bad'); setNote({ t: T.no, k: 'bad' }) } }}>Lock in {TEMPS[p]} °C</button>
         : i < 2 && <button className="btn" onClick={() => { setI(i + 1); setNote(null) }}>Next reading</button>}
-      <Say note={note} /><Tally have={won} of={3} what="readings taken" />
+      <Say note={note} /><Help k="graph" at={i} off={won > i} /><Tally have={won} of={3} what="readings taken" />
     </>
   )
 }
@@ -92,7 +92,7 @@ function Fair({ theme, solved, solve }: PlayProps) {
       <p>Set up two pots so that the result answers this question and nothing else.</p>
       <div className="pots">{row('Pot A', A, edit(setA))}{row('Pot B', B, edit(setB))}</div>
       <button className="btn" onClick={go} disabled={run}>Wait thirty days</button>
-      <Say note={note} /><Tally have={won} of={2} what="fair tests run" />
+      <Say note={note} /><Help k="fair" at={g} off={won > g} /><Tally have={won} of={2} what="fair tests run" />
       {won === 1 && g === 0 && <button className="btn" onClick={() => { setG(1); setRun(false); setNote(null) }}>Next question</button>}
     </>
   )
@@ -127,7 +127,7 @@ function Predict({ theme, solved, solve }: PlayProps) {
       <Dial id="glow" label={`Glow at ${S.ask} crystals`} value={v} min={0} max={S.max} disabled={ok} onChange={n => { setV(n); setNote(null) }} />
       {!ok ? <button className="btn" onClick={() => { if (v === S.a) { sfx('good'); setWon(i + 1); setNote({ t: S.why, k: 'good' }); if (i === 2 && !solved) solve() } else { sfx('bad'); setNote({ t: S.no, k: 'bad' }) } }}>Set the ring at {v}</button>
         : i < 2 && <button className="btn" onClick={() => { setI(i + 1); setV(i === 0 ? 18 : 8); setNote(null) }}>Next prediction</button>}
-      <Say note={note} /><Tally have={won} of={3} what="predictions made" />
+      <Say note={note} /><Help k="trend" at={i} off={ok} /><Tally have={won} of={3} what="predictions made" />
     </>
   )
 }
@@ -169,7 +169,7 @@ function Scales({ theme, solved, solve }: PlayProps) {
       <p className="claim"><small>Finding {i + 1} of 5</small>{F.t}</p>
       {!done ? <div className="row"><button className="btn" onClick={() => place(-1)}>Supports Ash</button><button className="btn" onClick={() => place(1)}>Supports Vesper</button><button className="btn quiet" onClick={() => place(0)}>Neither</button></div>
         : i < FACTS.length - 1 && <button className="btn" onClick={() => { setI(i + 1); setNote(null) }}>Next finding</button>}
-      <Say note={note} /><Tally have={put.length} of={5} what="findings weighed" />
+      <Say note={note} /><Help k="scales" at={i} off={done} /><Tally have={put.length} of={5} what="findings weighed" />
     </>
   )
 }

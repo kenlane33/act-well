@@ -5,7 +5,7 @@ import { Hero, restAnim } from '../engine/Cat'
 import { sfx } from '../engine/audio'
 import { Bob, M, Move, Sign, type V3 } from '../engine/toon'
 import type { Module, PlayProps, Question } from '../lesson/types'
-import { Chips, Say, Scene, Tally, type Note } from '../lesson/ui'
+import { Chips, Help, Say, Scene, Tally, type Note } from '../lesson/ui'
 
 // An original passage, written for this game. Each inner array is a paragraph, split into sentences.
 const TEXT = [
@@ -61,16 +61,16 @@ function Jobs({ theme, solved, solve }: PlayProps) {
         <div className="stack" role="group" aria-label="What job does this paragraph do?"><p><b>What job does this paragraph do?</b></p>
           {MIXED.filter(j => !got.includes(j)).map(j => <button key={j} className="opt" onClick={() => pick(j)}>{JOBS[j]}</button>)}</div>
       )}
-      <Say note={note} /><Tally have={got.length} of={4} what="stones lit" />
+      <Say note={note} /><Help k="jobs" at={at} off={got.includes(at)} /><Tally have={got.length} of={4} what="stones lit" />
     </>
   )
 }
 
 /* ---------- Chamber 2: tie each claim to the line that proves it ---------- */
 const CLAIMS = [
-  { t: 'Ines is more attached to the cat than she admits.', ok: ['1-2'], why: 'She calls the arrangement temporary, but buying a second bowl says it is not. Her actions and words disagree, and the test loves that gap.' },
+  { t: 'Ines is more attached to the cat than she admits.', ok: ['1-2', '3-3'], why: 'She calls the arrangement temporary but buys a second bowl, and at the end she credits “instruments” while giving the cat the sun. Her actions and words disagree, and the test loves that gap.' },
   { t: 'The instruments gave no warning of the storm.', ok: ['2-0', '2-1', '2-5'], why: 'High, steady, “fair”: the brass got it wrong.' },
-  { t: 'Her faith in the instruments was fading before the storm.', ok: ['3-2'], why: 'Paragraph 1 told you she polished it every Sunday. Now she has skipped two. The proof only works if you connect the two lines.' },
+  { t: 'Her faith in the instruments had been fading for weeks before the storm.', ok: ['3-2'], why: 'Paragraph 1 told you she polished it every Sunday. Now she has skipped two. The proof only works if you connect the two lines.' },
 ]
 function Evidence({ theme, solved, solve }: PlayProps) {
   const [c, setC] = useState(0), [won, setWon] = useState(0), [sel, setSel] = useState<string | null>(null), [note, setNote] = useState<Note>(null)
@@ -97,7 +97,7 @@ function Evidence({ theme, solved, solve }: PlayProps) {
       <p className="claim"><small>Claim {c + 1} of 3</small>{C.t}</p>
       <p>Tap the one sentence that proves it.</p>
       <div className="passage pick">{TEXT.map((p, i) => <p key={i}>{p.map((s, j) => { const id = i + '-' + j; return <button key={j} className={'sent' + (sel === id ? (ok ? ' ok' : ' no') : '')} onClick={() => pick(id)}>{s} </button> })}</p>)}</div>
-      <Say note={note} /><Tally have={won} of={3} what="claims chained to proof" />
+      <Say note={note} /><Help k="proof" at={c} off={won > c} /><Tally have={won} of={3} what="claims chained to proof" />
       {won > c && c < 2 && <button className="btn" onClick={() => { setC(c + 1); setSel(null); setNote(null) }}>Next claim</button>}
     </>
   )
@@ -151,7 +151,7 @@ function Leaps({ theme, solved, solve }: PlayProps) {
       <Passage />
       <p className="claim"><small>Stone {cur + 1} of 5</small>{L.t}</p>
       {mark[cur] === null && <><p>Does the text support this well enough to stand on?</p><div className="row"><button className="btn" disabled={fly !== null} onClick={() => call(true)}>It holds</button><button className="btn" disabled={fly !== null} onClick={() => call(false)}>It sinks</button></div></>}
-      <Say note={note} />
+      <Say note={note} /><Help k="leap" at={cur} off={mark[cur] !== null} />
       {mark[cur] !== null && n < 5 && <button className="btn" disabled={fly !== null} onClick={() => { setCur(cur + 1); setNote(null) }}>Next stone</button>}
       <Tally have={mark.filter(Boolean).length} of={5} what="called correctly" />
     </>
@@ -182,7 +182,7 @@ function Rings({ theme, solved, solve }: PlayProps) {
       <Passage />
       <p>Each statement casts a ring around the part of the story it covers. Which one states the <b>main idea</b>?</p>
       <div className="stack">{RINGS.map((r, i) => <button key={i} className={'opt' + (s === i ? ' on' : '')} onClick={() => cast(i)}>{r.t}</button>)}</div>
-      <Say note={R ? { t: R.why, k: s === 2 ? 'good' : 'bad' } : { t: 'Cast a few. The wrong rings teach as much as the right one.', k: 'hint' }} />
+      <Say note={R ? { t: R.why, k: s === 2 ? 'good' : 'bad' } : { t: 'Cast a few. The wrong rings teach as much as the right one.', k: 'hint' }} /><Help k="ring" off={s === 2} />
       <p className="tally">{seen.length} of 4 rings cast</p>
     </>
   )

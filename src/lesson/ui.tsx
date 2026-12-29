@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { sfx } from '../engine/audio'
 import { Arena, Burst, InScene, Shot, type Theme } from '../engine/stage'
 import type { V3 } from '../engine/toon'
+import { HINTS } from './hints'
 
 /** The 3D half of a step. */
 export function Scene({ theme, at = [0, 4.2, 12.5], look = [0, 2, 0], wide = 12, burst = 0, burstAt, disc, children }:
@@ -44,6 +45,19 @@ export function Dial({ id, label, value, min, max, step = 1, show, onChange, dis
 export type Note = { t: ReactNode; k: 'good' | 'bad' | 'hint' } | null
 export function Say({ note }: { note: Note }) {
   return <div className={'say ' + (note?.k ?? 'hint')} role="status" aria-live="polite">{note?.t}</div>
+}
+
+/** Help on request, one line at a time: a nudge, the method, then the answer. `at` is the round, and a new round starts folded. */
+export function Help({ k, at = 0, off = false }: { k: string; at?: number; off?: boolean }) {
+  const [open, setOpen] = useState({ at, n: 0 })
+  const lines = HINTS[k][at], n = open.at === at ? open.n : 0
+  if (off) return null
+  return (
+    <div className="help" aria-live="polite">
+      {n > 0 && <ol>{lines.slice(0, n).map((t, i) => <li key={i} className={i === lines.length - 1 ? 'answer' : ''}>{t}</li>)}</ol>}
+      {n < lines.length && <button className="help-ask" onClick={() => { sfx('tap'); setOpen({ at, n: n + 1 }) }}>{n === 0 ? 'Stuck? Get a hint' : n < lines.length - 1 ? 'Another hint' : 'Show me the answer'}</button>}
+    </div>
+  )
 }
 
 /** Small progress row: how many of the step's goals are met. */

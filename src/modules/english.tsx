@@ -5,7 +5,7 @@ import { Hero, restAnim } from '../engine/Cat'
 import { sfx } from '../engine/audio'
 import { M, Move, Sign, Tablet } from '../engine/toon'
 import type { Module, PlayProps } from '../lesson/types'
-import { Chips, Say, Scene, Tally, type Note } from '../lesson/ui'
+import { Chips, Help, Say, Scene, Tally, type Note } from '../lesson/ui'
 
 /* ---------- Chamber 1: stones that only stand when they hold a complete thought ---------- */
 const STONES: { parts: string[][]; ok: (v: string[]) => boolean; why: (v: string[]) => string }[] = [
@@ -60,7 +60,7 @@ function Stones({ theme, solved, solve }: PlayProps) {
             : <span key={j}>{p[0]}</span>)}
         </div>
       ))}
-      <Say note={last === null ? { t: 'One stone already stands. What does it have that the others lack?', k: 'hint' } : { t: STONES[last].why(v[last]), k: ok[last] ? 'good' : 'bad' }} />
+      <Say note={last === null ? { t: 'One stone already stands. What does it have that the others lack?', k: 'hint' } : { t: STONES[last].why(v[last]), k: ok[last] ? 'good' : 'bad' }} /><Help k="stand" off={solved} />
       <Tally have={n} of={4} what="stones standing" />
     </>
   )
@@ -141,7 +141,7 @@ function Bridge({ spans, theme, solved, solve }: PlayProps & { spans: Span[] }) 
       <Chips label="Choose a joint" value={pick} disabled={busy} done={tried.filter(t => span.joints.find(j => j.v === t)?.holds)} options={span.joints.map(j => ({ v: j.v, t: j.t }))}
         onPick={v => { setPick(v); setNote(null) }} />
       <button className="btn" disabled={!joint || busy} onClick={() => { setBusy(true); setGo(g => g + 1); setNote(null) }}>Send your cat across</button>
-      <Say note={note ?? { t: r === 0 ? 'Which joints will bear weight? Make a guess, then test it.' : 'The slabs have swapped places. Do the same joints hold?', k: 'hint' }} />
+      <Say note={note ?? { t: r === 0 ? 'Which joints will bear weight? Make a guess, then test it.' : 'The slabs have swapped places. Do the same joints hold?', k: 'hint' }} /><Help k={spans === TWO_WHOLE ? 'joints' : 'lean'} at={r} off={have === strong.length} />
       <Tally have={have} of={strong.length} what={strong.length > 1 ? 'strong joints found' : 'strong joint found'} />
       {more && <button className="btn" onClick={() => { setR(r + 1); setPick(null); setTried([]); setNote(null) }}>Swap the slabs</button>}
     </>
@@ -217,7 +217,7 @@ function Lift({ theme, solved, solve }: PlayProps) {
             {WORDS.map((w, i) => <span key={i}>{w}{i < WORDS.length - 1 && <button className={'gap' + (gaps.includes(i + 1) ? ' on' : '')} aria-pressed={gaps.includes(i + 1)} aria-label={`Comma after ${w}`} onClick={() => toggle(i + 1)}>{gaps.includes(i + 1) ? ',' : ''}</button>}</span>)}
           </div>
           <button className="btn" disabled={gaps.length < 2 || up} onClick={lift}>Lift it out</button>
-          <Say note={note ?? { t: 'Extra information comes with two commas, one on each side, like a pair of handles.', k: 'hint' }} />
+          <Say note={note ?? { t: 'Extra information comes with two commas, one on each side, like a pair of handles.', k: 'hint' }} /><Help k="lift" off={up && right} />
           {up && right && <button className="btn" onClick={() => { setFirst(true); setUp(false); setNote(null) }}>Try a trickier sentence</button>}
         </>
       ) : (
@@ -229,7 +229,7 @@ function Lift({ theme, solved, solve }: PlayProps) {
             if (v === 'zero') { sfx('good'); setNote({ t: 'Right. Lifting it changed which cats we mean, so the words are essential and take no commas.', k: 'good' }); if (!solved) solve() }
             else { sfx('bad'); setNote({ t: v === 'one' ? 'One comma would split the subject “cats” from its verb. A single comma can never do that job.' : 'Commas would say the words are removable. But without them, the sentence blames every cat.', k: 'bad' }) }
           }} />
-          <Say note={note} />
+          <Say note={note} /><Help k="lift" at={1} off={solved} />
         </>
       )}
     </>

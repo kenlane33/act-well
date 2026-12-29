@@ -5,7 +5,7 @@ import { Hero, restAnim } from '../engine/Cat'
 import { sfx } from '../engine/audio'
 import { Bob, M, Move, Sign } from '../engine/toon'
 import type { Module, PlayProps } from '../lesson/types'
-import { Dial, Say, Scene, Tally, type Note } from '../lesson/ui'
+import { Dial, Help, Say, Scene, Tally, type Note } from '../lesson/ui'
 import { useGame } from '../store'
 
 // An original prompt in the ACT format: one issue, three perspectives.
@@ -68,7 +68,7 @@ function Forge({ theme, solved, solve }: PlayProps) {
       ))}
       <blockquote>{full}</blockquote>
       <button className="btn" onClick={hit}>Strike the blade</button>
-      <Say note={note} />
+      <Say note={note} /><Help k="thesis" off={solved} />
     </>
   )
 }
@@ -113,6 +113,7 @@ function Ground({ theme, solved, solve }: PlayProps) {
           <button aria-label={`Step toward perspective ${v.n}`} onClick={() => step(i, 1)}>closer</button><button aria-label={`Step away from perspective ${v.n}`} onClick={() => step(i, -1)}>away</button></div>
       ))}
       <button className="btn" disabled={!ok} onClick={() => { setSeen(true); sfx('good'); if (!solved) solve() }}>Plant your banner here</button>
+      <Help k="fires" off={ok || seen} />
       {seen ? <blockquote>Perspective {name(0)} comes closest to my own view. I accept part of Perspective {name(1)}, which explains when that view stops being true. Perspective {name(2)} overlooks something, and showing what it misses makes my case stronger.</blockquote>
         : <Say note={ok ? { t: 'Three different distances. You have something to say about each one.', k: 'good' } : { t: band.every(b => b === 1) ? 'Standing in the middle, you agree a little with everyone. That leaves nothing to argue.' : 'Two perspectives are at the same distance. Shift until all three differ.', k: 'hint' }} />}
     </>
@@ -154,7 +155,7 @@ function Tower({ theme, solved, solve }: PlayProps) {
       <div className="stack">{ORDER.map(i => { const at = s.indexOf(i); return (
         <button key={i} className={'opt num' + (at >= 0 ? ' on' : '')} aria-pressed={at >= 0} onClick={() => { setFall(false); setNote(null); sfx('place'); setS(at >= 0 ? s.filter(x => x !== i) : s.length < 4 ? [...s, i] : s) }}><b>{at >= 0 ? at + 1 : ''}</b>{BLOCKS[i].t}</button>) })}</div>
       <div className="row"><button className="btn" disabled={s.length < 4} onClick={test}>Test the tower</button><button className="btn quiet" disabled={!s.length} onClick={() => { setS([]); setFall(false); setNote(null) }}>Clear</button></div>
-      <Say note={note ?? { t: 'Tap blocks in order, bottom to top. Tap one again to take it out.', k: 'hint' }} />
+      <Say note={note ?? { t: 'Tap blocks in order, bottom to top. Tap one again to take it out.', k: 'hint' }} /><Help k="tower" off={solved} />
     </>
   )
 }
@@ -185,7 +186,7 @@ function Candles({ theme, solved, solve }: PlayProps) {
       <p>The essay lasts 40 minutes. Split them between three candles, then light them.</p>
       {names.map((n, i) => <Dial key={n} id={'c' + i} label={n} value={t[i]} min={0} max={40} show={t[i] + ' min'} onChange={set(i)} />)}
       <p className="formula">{sum} of 40 minutes{sum !== 40 && <> <b>{sum < 40 ? `${40 - sum} left to spend` : `${sum - 40} too many`}</b></>}</p>
-      <button className="btn" disabled={sum !== 40} onClick={run}>Light the candles</button><Say note={note} />
+      <button className="btn" disabled={sum !== 40} onClick={run}>Light the candles</button><Say note={note} /><Help k="time" off={solved} />
     </>
   )
 }
@@ -212,6 +213,7 @@ function Ignite({ theme, solved, solve }: PlayProps) {
       <textarea id="essay" rows={6} value={essay} onChange={e => set(e.target.value)} placeholder="Although some people worry that…" />
       <ul className="signs">{SIGNS.map((s, i) => <li key={i} className={lit[i] ? 'on' : ''}>{s.t}</li>)}</ul>
       <Tally have={n} of={4} what="braziers lit" />
+      <Help k="own" off={n === 4} />
       <p className="small">The braziers only look for signal words. They cannot judge how good your argument is, so compare yours with the sample.</p>
       <button className="btn" disabled={n < 4} onClick={() => { setShow(true); if (!solved) solve() }}>Finish and compare</button>
       {show && <blockquote><small>One strong version</small>Navigation apps do us more good than harm because they let people go places they would once have avoided. Perspective Two is right that unused skills fade, but a skill that keeps someone at home was never serving them. The better answer is to let the app open the door and still look around once we are through it.</blockquote>}

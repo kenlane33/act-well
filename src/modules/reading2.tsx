@@ -3,7 +3,7 @@ import { Hero } from '../engine/Cat'
 import { sfx } from '../engine/audio'
 import { Bob, M, Move, Sign, type V3 } from '../engine/toon'
 import type { Module, PlayProps } from '../lesson/types'
-import { Chips, Dial, Say, Scene, Tally, type Note } from '../lesson/ui'
+import { Chips, Dial, Help, Say, Scene, Tally, type Note } from '../lesson/ui'
 
 // Original passages, written for this game.
 const A = 'The Maribel went down in 1931 with her hold full of window glass, and for more than ninety years this town has told her story without being able to see her. We should raise her. Wood does not last forever in salt water; each winter the currents carry off another plank. A museum on the quay would bring visitors in the lean months, and it would let children put a hand on the thing their great-grandparents built. To leave her below is to choose forgetting, slowly, and to call it respect.'
@@ -40,7 +40,7 @@ function Rings({ theme, solved, solve }: PlayProps) {
       <Pair open={i === 0} />
       <p className="claim"><small>Idea {i + 1} of 6. Who says so?</small>{D.t}</p>
       <Chips options={['Only A', 'Both', 'Only B', 'Neither'].map((t, v) => ({ v, t }))} label="Drop it into" value={done ? D.a : miss} disabled={done} onPick={drop} />
-      <Say note={note} /><Tally have={set.length} of={6} what="ideas placed" />
+      <Say note={note} /><Help k="rings" at={i} off={done} /><Tally have={set.length} of={6} what="ideas placed" />
       {done && i < DROPS.length - 1 && <button className="btn" onClick={() => { setI(i + 1); setNote(null); setMiss(null) }}>Next idea</button>}
     </>
   )
@@ -49,9 +49,9 @@ function Rings({ theme, solved, solve }: PlayProps) {
 /* ---------- Chamber 2: the words set the weather ---------- */
 const SCALE = ['Furious', 'Critical', 'Doubtful', 'Neutral', 'Mildly pleased', 'Admiring', 'Worshipful']
 const AIRS: { s: string; hot: Record<string, number>; a: number; why: string }[] = [
-  { s: 'The new bridge is, on the whole, a pleasant surprise. The railings are too low, but the view at dusk forgives a good deal.', hot: { pleasant: 1, low: -1, forgives: 1 }, a: 4, why: 'Praise, a complaint, then forgiveness: mildly pleased. “On the whole” is the writer holding something back.' },
-  { s: 'She mended the tower clock in one afternoon, with a bent fork and no instructions, and then apologized for taking so long.', hot: { one: 1, bent: 1, no: 1, apologized: 1 }, a: 5, why: 'No word here says “brilliant.” The chosen details do the praising. Worshipful would need a claim that nobody could match.' },
-  { s: 'The committee has produced a very long plan. Whether any of its authors has ever ridden a bus is harder to say.', hot: { very: -1, ever: -1, harder: -1 }, a: 1, why: 'A polite jab is still a jab: critical. Nobody is shouting, so furious goes too far.' },
+  { s: 'The new bridge is, on the whole, a pleasant surprise. The railings are too low, but the view at dusk forgives a good deal.', hot: { pleasant: 1, surprise: 1, too: -1, low: -1, forgives: 1, good: 1 }, a: 4, why: 'Praise, a complaint, then forgiveness: mildly pleased. “On the whole” is the writer holding something back.' },
+  { s: 'She mended the tower clock in one afternoon, with a bent fork and no instructions, and then apologized for taking so long.', hot: { mended: 1, one: 1, afternoon: 1, bent: 1, fork: 1, no: 1, instructions: 1, apologized: 1, long: 1 }, a: 5, why: 'No word here says “brilliant.” The chosen details do the praising. Worshipful would need a claim that nobody could match.' },
+  { s: 'The committee has produced a very long plan. Whether any of its authors has ever ridden a bus is harder to say.', hot: { very: -1, long: -1, whether: -1, any: -1, ever: -1, ridden: -1, harder: -1 }, a: 1, why: 'A polite jab is still a jab: critical. Nobody is shouting, so furious goes too far.' },
   { s: 'The survey covered forty streets between April and June. Residents were asked three questions and could decline to answer.', hot: {}, a: 3, why: 'No word leans either way. Plain facts in plain words are neutral, even on a heated subject.' },
 ]
 function Tone({ theme, solved, solve }: PlayProps) {
@@ -61,7 +61,7 @@ function Tone({ theme, solved, solve }: PlayProps) {
   const none = () => { if (hot.length) { sfx('bad'); setNote({ t: 'Something in there is leaning. Which details did the writer choose on purpose?', k: 'bad' }) } else { setCalm(true); sfx('good'); setNote({ t: 'Quite still. Now set the vane.', k: 'good' }) } }
   const lock = () => {
     if (d === S.a) { sfx('good'); setWon(i + 1); setNote({ t: S.why, k: 'good' }); if (i === AIRS.length - 1 && !solved) solve() }
-    else { sfx('bad'); setNote({ t: d === 0 || d === 6 ? 'Too strong. A word at the end of the scale needs proof at the end of the scale.' : Math.sign(d - 3) === Math.sign(S.a - 3) ? 'Right direction, wrong strength.' : 'The clues you found lean the other way.', k: 'bad' }) }
+    else { sfx('bad'); setNote({ t: d === 0 || d === 6 ? 'Too strong. A word at the end of the scale needs proof at the end of the scale.' : S.a === 3 ? 'You found no feeling in the words, so the vane should not lean at all.' : d === 3 ? 'Neutral means no feeling at all, and you found some. Which way did it lean?' : Math.sign(d - 3) === Math.sign(S.a - 3) ? 'Right direction, wrong strength.' : 'The clues you found lean the other way.', k: 'bad' }) }
   }
   const cloud = m < 0 ? ['#ffffff', '#b9b4cf', '#7a7396', '#4b4466'][-m] : '#ffffff'
   return (
@@ -76,7 +76,7 @@ function Tone({ theme, solved, solve }: PlayProps) {
       <p>{ready ? 'Now set the weather to match the writer’s attitude.' : 'Feeling hides in chosen details. Tap at least two that carry it, or say that there are none.'}</p>
       <div className="line pickline">{W.map((w, j) => <button key={i + '' + j} className={'plain' + (tap.includes(j) ? (heat(w) ? ' ok' : ' no') : '')} disabled={done} onClick={() => word(j)}>{w}</button>)}</div>
       {!ready ? <button className="btn quiet" onClick={none}>The air is still: none</button> : <><Dial id="tone" label="The writer is" value={d} min={0} max={6} show={SCALE[d]} disabled={done} onChange={v => { setD(v); setNote(null) }} />{!done && <button className="btn" onClick={lock}>Hold it there</button>}</>}
-      <Say note={note} /><Tally have={won} of={4} what="skies matched" />
+      <Say note={note} /><Help k="tone" at={i} off={done} /><Tally have={won} of={4} what="skies matched" />
       {done && i < AIRS.length - 1 && <button className="btn" onClick={() => { setI(i + 1); setTap([]); setCalm(false); setD(3); setNote(null) }}>Next sky</button>}
     </>
   )
@@ -109,7 +109,7 @@ function Keys({ theme, solved, solve }: PlayProps) {
       <blockquote><small>Door {i + 1} of 4</small>{D.pre}{k === null ? <mark>{D.w}</mark> : <><s>{D.w}</s> <mark>{D.k[k]}</mark></>}{D.post}</blockquote>
       <Chips label="Keys" options={D.k.map((t, v) => ({ v, t }))} value={k} disabled={done} onPick={v => { setK(v); setNote(null) }} />
       {!done && <button className="btn" disabled={k === null} onClick={turn}>Turn the key</button>}
-      <Say note={note} /><Tally have={won} of={4} what="doors opened" />
+      <Say note={note} /><Help k="keys" at={i} off={done} /><Tally have={won} of={4} what="doors opened" />
       {done && i < DOORS.length - 1 && <button className="btn" onClick={() => { setI(i + 1); setK(null); setNote(null) }}>Next door</button>}
     </>
   )

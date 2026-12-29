@@ -5,26 +5,28 @@ import { Hero, Sitter } from '../engine/Cat'
 import { sfx } from '../engine/audio'
 import { Bob, M, Move, Sign } from '../engine/toon'
 import type { Module, PlayProps } from '../lesson/types'
-import { Say, Scene, Tally, type Note } from '../lesson/ui'
+import { Help, Say, Scene, Tally, type Note } from '../lesson/ui'
 
 /* ---------- Chamber 1: a balloon weighed down by spare words ---------- */
-// ~ marks a spare word or phrase (ballast); everything else carries meaning.
+// ~ marks a spare word or phrase (ballast). Words marked = say the same thing: any one of them may stay. Everything else carries meaning.
 const FLIGHTS = [
-  { s: 'The ~small ~little tiny ~in-size kitten slept', why: 'Tiny already says small, little and in size.' },
-  { s: 'We ~first began ~to-start the climb at ~six-in-the-morning 6 a.m.', why: 'You cannot begin second, and 6 a.m. is always in the morning.' },
-  { s: 'The annual fair ~held-every-year returns ~back ~again this June', why: '“Annual” means every year, and “returns” means comes back.' },
+  { s: 'The =small =little =tiny ~in-size kitten slept', why: 'One word for small is enough, and it already means “in size.”' },
+  { s: 'We ~first began ~to-start the climb at =six-in-the-morning =6-a.m.', why: 'You cannot begin second, and one way of giving the time is enough.' },
+  { s: 'The =annual fair =held-every-year returns ~back ~again this June', why: '“Annual” means every year, and “returns” means comes back.' },
 ]
-const words = (s: string) => s.split(' ').map(w => ({ t: w.replace('~', '').replace(/-/g, ' '), spare: w[0] === '~' }))
+const words = (s: string) => s.split(' ').map(w => ({ t: w.replace(/^[~=]/, '').replace(/-/g, ' '), spare: w[0] === '~', twin: w[0] === '=' }))
 function Balloon({ theme, solved, solve }: PlayProps) {
   const [i, setI] = useState(0), [off, setOff] = useState<number[]>([]), [won, setWon] = useState(0), [rip, setRip] = useState(0), [note, setNote] = useState<Note>(null)
-  const F = FLIGHTS[i], W = words(F.s), spare = W.filter(w => w.spare).length, k = off.length / spare, done = won > i
+  const F = FLIGHTS[i], W = words(F.s), twins = W.filter(w => w.twin).length, spare = W.filter(w => w.spare).length + Math.max(0, twins - 1), k = off.length / spare, done = won > i
   const toss = (j: number) => {
     if (off.includes(j) || done) return
-    if (!W[j].spare) { sfx('bad'); setRip(r => r + 1); setNote({ t: `The silk tears. Without “${W[j].t}” the reader loses something. You patch it and tie the word back on.`, k: 'bad' }); return }
+    const lastTwin = W[j].twin && W.filter((w, n) => w.twin && !off.includes(n)).length === 1
+    if (lastTwin) { sfx('bad'); setNote({ t: `You already threw off the other words that say this. Keep “${W[j].t}” and look for a different repeat.`, k: 'bad' }); return }
+    if (!W[j].spare && !W[j].twin) { sfx('bad'); setRip(r => r + 1); setNote({ t: `The silk tears. Without “${W[j].t}” the reader loses something. You patch it and tie the word back on.`, k: 'bad' }); return }
     const o = [...off, j]; setOff(o); sfx('jump')
     if (o.length === spare) { setWon(i + 1); sfx('good'); setNote({ t: F.why, k: 'good' }); if (i === FLIGHTS.length - 1 && !solved) solve() } else setNote({ t: `“${W[j].t}” goes over the side, and nothing is lost.`, k: 'good' })
   }
-  const bags = W.map((w, j) => ({ ...w, j })).filter(w => w.spare)
+  const bags = Array.from({ length: spare }, (_, j) => ({ j }))
   return (
     <>
       <Scene theme={theme} at={[0, 4.4, 13]} look={[0, 3.2, 0]} wide={10} burst={won} burstAt={[0, 5, 0]}>
@@ -33,19 +35,19 @@ function Balloon({ theme, solved, solve }: PlayProps) {
           <M g="ball" a={[1.35, 24, 18]} c={rip % 2 ? '#e0647d' : '#e8536f'} p={[0, 2.9, 0]} s={[1, 1.12, 1]} o={0.045} />{[0, 1, 2].map(n => <M key={n} g="torus" a={[1.37, 0.07, 6, 40]} c="#fff1d0" p={[0, 2.9, 0]} r={[0, n * 1.05, 0]} s={[1, 1.12, 1]} />)}
           {[-1, 1].map(x => <M key={x} g="cyl" a={[0.025, 0.025, 1.3, 5]} c="#5a4030" p={[x * 0.55, 1.1, 0]} r={[0, 0, -x * 0.2]} />)}
           <M g="cyl" a={[0.62, 0.5, 0.7, 14]} c="#b0793f" p={[0, 0.3, 0]} o={0.035} /><group position={[0, 0.15, 0]} scale={0.8}><Hero /></group>
-          {bags.map((b, n) => { const a = (n / bags.length) * Math.PI * 1.2 - 0.3; const gone = off.includes(b.j); return <Move key={i + '-' + b.j} p={gone ? [Math.cos(a) * 3, -7, 1] : [Math.cos(a) * 1, -0.1 - (n % 2) * 0.25, Math.sin(a) * 0.8]} k={gone ? 1.6 : 6}><M g="ball" a={[0.26, 12, 10]} c="#8c7a5c" s={[1, 1.25, 1]} o={0.025} /><M g="cone" a={[0.14, 0.2, 8]} c="#c8553d" p={[0, 0.36, 0]} /></Move> })}
+          {bags.map((b, n) => { const a = (n / bags.length) * Math.PI * 1.2 - 0.3; const gone = b.j < off.length; return <Move key={i + '-' + b.j} p={gone ? [Math.cos(a) * 3, -7, 1] : [Math.cos(a) * 1, -0.1 - (n % 2) * 0.25, Math.sin(a) * 0.8]} k={gone ? 1.6 : 6}><M g="ball" a={[0.26, 12, 10]} c="#8c7a5c" s={[1, 1.25, 1]} o={0.025} /><M g="cone" a={[0.14, 0.2, 8]} c="#c8553d" p={[0, 0.36, 0]} /></Move> })}
         </Bob></Move>
       </Scene>
       <p>This balloon sinks under words that repeat what others already say. Throw off every spare word, and keep the ones that matter.</p>
       <div className="line">{W.map((w, j) => <button key={i + '' + j} className={'word bag' + (off.includes(j) ? ' off' : '')} disabled={done} onClick={() => toss(j)}>{w.t}</button>)}</div>
-      <Say note={note ?? { t: 'Which words say the same thing twice?', k: 'hint' }} /><Tally have={won} of={3} what="balloons aloft" />
+      <Say note={note ?? { t: 'Which words say the same thing twice?', k: 'hint' }} /><Help k="balloon" at={i} off={done} /><Tally have={won} of={3} what="balloons aloft" />
       {done && i < FLIGHTS.length - 1 && <button className="btn" onClick={() => { setI(i + 1); setOff([]); setNote(null) }}>Next balloon</button>}
     </>
   )
 }
 
 /* ---------- Chamber 2: transitions are railway track ---------- */
-const TRACKS = [{ n: 'Straight on', d: 'the second adds to the first' }, { n: 'Turn back', d: 'the second goes against the first' }, { n: 'Downhill', d: 'the first causes the second' }]
+const TRACKS = [{ n: 'Straight on', d: 'the second adds to the first or gives an example of it' }, { n: 'Turn back', d: 'the second goes against the first' }, { n: 'Downhill', d: 'the first causes the second' }]
 const RIDES = [
   { a: 'The tower had stood for six centuries.', b: 'It fell in a single afternoon.', t: 1, o: ['Therefore,', 'Yet', 'Likewise,'], w: 1, why: 'Six centuries against one afternoon: the ideas pull apart, so “yet.”' },
   { a: 'Rain fell for nine days.', b: 'The river rose over its banks.', t: 2, o: ['Consequently,', 'Nevertheless,', 'For example,'], w: 0, why: 'The rain made the river rise, so “consequently.”' },
@@ -88,7 +90,7 @@ function Rails({ theme, solved, solve }: PlayProps) {
       <blockquote><small>Idea 1</small>{R.a}<small style={{ marginTop: 8 }}>Idea 2</small>{R.b}</blockquote>
       <div className="stack">{TRACKS.map((k, j) => <button key={k.n} className={'opt' + (t === j ? ' on' : '')} disabled={busy || done || laid} onClick={() => lay(j)}><b>{k.n}:</b> {k.d}</button>)}</div>
       {laid && !done && <div className="row">{R.o.map((o, j) => <button key={o} className="btn" disabled={busy} onClick={() => word(j)}>{o}</button>)}</div>}
-      <Say note={note} /><Tally have={won} of={5} what="rides finished" />
+      <Say note={note} /><Help k="rails" at={i} off={done || busy} /><Tally have={won} of={5} what="rides finished" />
       {done && i < RIDES.length - 1 && <button className="btn" onClick={() => { setI(i + 1); setT(null); setNote(null) }}>Next ride</button>}
     </>
   )
@@ -122,7 +124,7 @@ function Mud({ theme, solved, solve }: PlayProps) {
       <p>A description that opens a sentence falls on whatever comes right after the comma. {i === 2 ? 'This time the writer wants the sofa to glow.' : 'Finish the sentence so that it lands where the writer meant.'}</p>
       <p className="claim">{Q.open} …</p>
       <div className="stack">{Q.o.map((o, k) => <button key={o} className={'opt' + (p === k ? ' on' : '')} onClick={() => go(k)}>{o}</button>)}</div>
-      <Say note={p === null ? { t: 'Try the silly one too. It is worth seeing.', k: 'hint' } : { t: Q.seen[p], k: p === Q.a ? 'good' : 'bad' }} /><Tally have={won} of={3} what="descriptions placed" />
+      <Say note={p === null ? { t: 'Try the silly one too. It is worth seeing.', k: 'hint' } : { t: Q.seen[p], k: p === Q.a ? 'good' : 'bad' }} /><Help k="mud" at={i} off={done} /><Tally have={won} of={3} what="descriptions placed" />
       {done && i < MUDS.length - 1 && <button className="btn" onClick={() => { setI(i + 1); setP(null) }}>Next cloud</button>}
     </>
   )

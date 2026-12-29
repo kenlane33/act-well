@@ -5,7 +5,7 @@ import { Hero, Sitter } from '../engine/Cat'
 import { sfx } from '../engine/audio'
 import { M, Move, Sign, type V3 } from '../engine/toon'
 import type { Module, PlayProps } from '../lesson/types'
-import { Dial, Say, Scene, Tally, type Note } from '../lesson/ui'
+import { Dial, Help, Say, Scene, Tally, type Note } from '../lesson/ui'
 
 /* ---------- Chamber 1: the mean is a balance point ---------- */
 const SAWS = [
@@ -36,7 +36,7 @@ function Seesaw({ theme, solved, solve }: PlayProps) {
       <p>Every basket weighs the same. The fulcrum is the average.</p><p className="claim"><small>Beam {i + 1} of 4</small>{S.q}</p>
       <Dial id="saw" label={S.n > 1 ? 'Slide both baskets to' : 'Slide the basket to'} value={x} min={0} max={10} disabled={done} onChange={setX} />
       <p className="formula">({all.join(' + ')}) ÷ {all.length} = <b>{Number.isInteger(mean) ? mean : mean.toFixed(1)}</b></p>
-      <Say note={done ? { t: S.why, k: 'good' } : { t: x === S.a ? 'It settles…' : torque > 0 ? 'It tips toward the high numbers.' : 'It tips toward the low numbers.', k: 'hint' }} /><Tally have={won} of={4} what="beams balanced" />
+      <Say note={done ? { t: S.why, k: 'good' } : { t: x === S.a ? 'It settles…' : torque > 0 ? 'It tips toward the high numbers.' : 'It tips toward the low numbers.', k: 'hint' }} /><Help k="seesaw" at={i} off={done} /><Tally have={won} of={4} what="beams balanced" />
       {done && i < SAWS.length - 1 && <button className="btn" onClick={() => { setI(i + 1); setX(5) }}>Next beam</button>}
     </>
   )
@@ -75,7 +75,7 @@ function Gates({ theme, solved, solve }: PlayProps) {
       <div className="chips">{G.g.map(p => <button key={p} className={'chip' + (set.includes(p) ? ' on' : '')} aria-pressed={set.includes(p)} disabled={done} onClick={() => add(p)}>{sign(p)}</button>)}</div>
       <p className="formula">{G.start}{set.map((p, j) => <span key={j} style={{ margin: 0 }}>&nbsp;× <b>{+mult(p).toFixed(3)}</b></span>)}{set.length < G.slots && ' × ?'}</p>
       <button className="btn" disabled={set.length < G.slots || done} onClick={() => { setNote(null); setRun(r => r + 1) }}>Send the basket</button>
-      <Say note={note} /><Tally have={won} of={3} what="roads crossed" />
+      <Say note={note} /><Help k="gates" at={i} off={done} /><Tally have={won} of={3} what="roads crossed" />
       {done && i < 2 && <button className="btn" onClick={() => { setI(i + 1); setSet([]); setNote(null); t.current = -1; setSeen(0) }}>Next road</button>}
     </>
   )
@@ -110,7 +110,7 @@ function Marbles({ theme, solved, solve }: PlayProps) {
       <p className="claim"><small>Jar {i + 1} of 3</small>{J.q}</p>
       <Dial id="red" label="Red marbles" value={r} min={1} max={12} disabled={done} onChange={chg(setR)} /><Dial id="blue" label="Blue marbles" value={b} min={1} max={9} disabled={done || i === 0} onChange={chg(setB)} />
       <p className="formula">{J.two ? <>both red = {r}/{n} × {r - 1}/{n - 1} = <b>{fr(r * (r - 1), n * (n - 1))}</b></> : <>{i ? 'not red' : 'blue'} = {b}/{n}{gcd(b, n) > 1 && <> = <b>{fr(b, n)}</b></>}</>}</p>
-      <button className="btn" onClick={test}>{done ? 'Draw 30 more' : 'Draw 30 times'}</button><Say note={note} /><Tally have={won} of={3} what="jars set" />
+      <button className="btn" onClick={test}>{done ? 'Draw 30 more' : 'Draw 30 times'}</button><Say note={note} /><Help k="marbles" at={i} off={done} /><Tally have={won} of={3} what="jars set" />
       {done && <p className="small">Real draws wobble around the true chance. They get closer the more you draw.</p>}
       {done && i < 2 && <button className="btn" onClick={() => { setI(i + 1); setR(5); setB(5); setDraws([]); setNote(null) }}>Next jar</button>}
     </>

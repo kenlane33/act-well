@@ -5,7 +5,7 @@ import { Hero, restAnim } from '../engine/Cat'
 import { sfx } from '../engine/audio'
 import { mat, M, Move, Sign } from '../engine/toon'
 import type { Module, PlayProps } from '../lesson/types'
-import { Dial, Say, Scene, Tally, type Note } from '../lesson/ui'
+import { Dial, Help, Say, Scene, Tally, type Note } from '../lesson/ui'
 
 const gcd = (a: number, b: number): number => b ? gcd(b, a % b) : Math.abs(a)
 export function frac(n: number, d: number) {
@@ -56,7 +56,7 @@ function Steepness({ theme, solved, solve }: PlayProps) {
       <Dial id="rise" label="Rise (how far up)" value={rise} min={1} max={6} onChange={setRise} />
       <Dial id="run" label="Run (how far across)" value={run} min={1} max={6} onChange={setRun} />
       <p className="formula">slope = rise ÷ run = <b>{rise}/{run}</b>{frac(rise, run) !== `${rise}/${run}` && <> = <b>{frac(rise, run)}</b></>}</p>
-      <Say note={hit ? { t: `It fits. ${rise} up for every ${run} across.`, k: 'good' } : { t: rise * 2 > run ? 'Too steep. The ramp climbs faster than the beam.' : 'Too shallow. The beam climbs faster than the ramp.', k: 'hint' }} />
+      <Say note={hit ? { t: `It fits. ${rise} up for every ${run} across.`, k: 'good' } : { t: rise * 2 > run ? 'Too steep. The ramp climbs faster than the beam.' : 'Too shallow. The beam climbs faster than the ramp.', k: 'hint' }} /><Help k="ramp" off={solved} />
       <Tally have={found.length} of={3} what="matching ramps" />
     </>
   )
@@ -110,6 +110,9 @@ const SHOTS = [
 function Light({ theme, solved, solve }: PlayProps) {
   const [i, setI] = useState(0), [m, setM] = useState(1), [b, setB] = useState(-2), [won, setWon] = useState(0)
   const s = SHOTS[i], lit = s.gems.map(([x, y]) => Math.abs(m * x + b - y) < 0.01), all = lit.every(Boolean)
+  const miss = s.gems.findIndex((_, j) => !lit[j]), other = 1 - miss
+  const [gx, gy] = s.gems[Math.max(0, miss)], here = m * gx + b
+  const tip = lit[other] && miss >= 0 ? `One is lit. At the other crystal your beam is at height ${num(here)}, but it needs ${num(gy)}. ${s.gems[other][0] === 0 ? 'Keep b and change the tilt.' : 'Change the tilt, then slide b to bring the first one back.'}` : `${s.hint} Your beam passes (${num(gx)}, ${num(here)}), and the crystal is at (${num(gx)}, ${num(gy)}).`
   useEffect(() => { if (all && won === i) { setWon(i + 1); sfx('good'); if (i === SHOTS.length - 1 && !solved) solve() } }, [all, i, won, solved, solve])
   return (
     <>
@@ -124,7 +127,7 @@ function Light({ theme, solved, solve }: PlayProps) {
       <Dial id="m" label="m" value={m} min={-3} max={3} step={0.5} show={Number.isInteger(m) ? num(m) : frac(m * 2, 2)} onChange={setM} />
       <Dial id="b" label="b" value={b} min={-5} max={5} show={num(b)} onChange={setB} />
       <p className="formula">y = <b>{Number.isInteger(m) ? num(m) : frac(m * 2, 2)}</b>x {b < 0 ? '−' : '+'} <b>{Math.abs(b)}</b></p>
-      <Say note={all ? { t: i === 2 ? 'A flat beam: slope 0, so y never changes.' : `Both lit. The beam crosses the axis at ${num(b)} and moves ${m > 0 ? 'up' : 'down'} ${Math.abs(m)} for each step right.`, k: 'good' } : { t: s.hint, k: 'hint' }} />
+      <Say note={all ? { t: i === 2 ? 'A flat beam: slope 0, so y never changes.' : `Both lit. The beam crosses the axis at ${num(b)} and moves ${m > 0 ? 'up' : 'down'} ${Math.abs(m)} for each step right.`, k: 'good' } : { t: tip, k: 'hint' }} /><Help k="light" at={i} off={won > i} />
       <Tally have={won} of={3} what="boards lit" />
       {all && i < SHOTS.length - 1 && <button className="btn" onClick={() => { setI(i + 1); setM(i === 0 ? 1 : 2); setB(0) }}>Next board</button>}
     </>
@@ -184,7 +187,7 @@ function Tales({ theme, solved, solve }: PlayProps) {
       <Dial id="m3" label="m, the change each step" value={m} min={-3} max={3} step={0.5} show={shown} disabled={busy} onChange={v => { setM(v); setNote(null) }} />
       <p className="formula">{T.y} = <b>{shown}</b> × {T.x} + <b>{b}</b></p>
       <button className="btn" disabled={busy} onClick={() => { setBusy(true); setNote(null); setGo(g => g + 1) }}>Tell the story</button>
-      <Say note={note} /><Tally have={won} of={3} what="stories told" />
+      <Say note={note} /><Help k="tales" at={i} off={won > i} /><Tally have={won} of={3} what="stories told" />
       {won > i && i < 2 && <button className="btn" onClick={() => { setI(i + 1); setM(0); setB(5); setNote(null) }}>Next story</button>}
     </>
   )
@@ -193,21 +196,39 @@ function Tales({ theme, solved, solve }: PlayProps) {
 /* ---------- Chamber 4: mirrors at right angles ---------- */
 const MIRRORS = [
   { want: 'par', n: 2, d: 1, b: 2, t: 'Make your gold beam run parallel to the blue one, so they never meet.' },
-  { want: 'perp', n: 2, d: 1, b: 2, t: 'Now make your beam cross the blue one at a perfect right angle.' },
-  { want: 'perp', n: -3, d: 4, b: 1, t: 'Another right angle. This time the blue beam falls. Can you predict it before you touch the dials?' },
+  { want: 'perp', n: 2, d: 1, b: 2, t: 'Now make your beam cross the blue one at a perfect right angle, 90°. Your rise can go below zero.' },
+  { want: 'perp', n: -3, d: 4, b: 1, t: 'Another right angle. This time the blue beam falls. Your rise can go below zero. Aim for 90°.' },
 ]
+/** The run and rise of a beam, drawn on the board from the origin. */
+function Legs({ n, d, b = 0, c, off }: { n: number; d: number; b?: number; c: string; off: number }) {
+  const k = Math.min(1, 4.6 / Math.max(Math.abs(n), d)), x = d * k, y = n * k, s = Math.sign(n) || 1
+  return (
+    <group position={[0, CY + b * U + off, 0.14]}>
+      <M a={[x * U, 0.09, 0.04]} c={c} glow={1.2} p={[(x * U) / 2, 0, 0]} />{n !== 0 && <M a={[0.09, Math.abs(y) * U, 0.04]} c={c} glow={1.2} p={[x * U, (y * U) / 2, 0]} />}
+      <Sign text={String(d)} w={0.7} h={0.5} max={0.46} font="display" c={c} position={[x * U * 0.5, -s * 0.26, 0.12]} />{n !== 0 && <Sign text={num(n)} w={0.8} h={0.5} max={0.46} font="display" c={c} position={[x * U + 0.32, (y * U) / 2, 0.12]} />}
+    </group>
+  )
+}
 function Mirrors({ theme, solved, solve }: PlayProps) {
   const [i, setI] = useState(0), [n, setN] = useState(1), [d, setD] = useState(3), [won, setWon] = useState(0)
   const T = MIRRORS[i], ok = T.want === 'par' ? n * T.d === T.n * d : n * T.n + d * T.d === 0
   let a = Math.abs((Math.atan2(n, d) - Math.atan2(T.n, T.d)) * 180 / Math.PI) % 180
   if (a > 90) a = 180 - a
   useEffect(() => { if (ok && won === i) { setWon(i + 1); sfx('good'); if (i === 2 && !solved) solve() } }, [ok, i, won, solved, solve])
-  const blue = frac(T.n, T.d), gold = frac(n, d)
+  const blue = frac(T.n, T.d), gold = frac(n, d), size = Math.abs(n) / d, want = T.want === 'par' ? Math.abs(T.n) / T.d : T.d / Math.abs(T.n)
+  const uphill = T.want === 'par' ? T.n > 0 : T.n < 0, fits = Math.abs(size - want) < 1e-9
+  const tip = T.want === 'par'
+    ? (n <= 0 ? 'Blue climbs to the right. Yours has to climb too.' : `Parallel beams are equally steep, and yours is too ${size > want ? 'steep' : 'shallow'}. Blue goes ${T.n} up for every ${T.d} across.`)
+    : n === 0 ? `A flat beam only makes a corner with one that stands straight up. Blue ${uphill ? 'falls' : 'climbs'}, so yours must ${uphill ? 'climb' : 'fall'}.`
+    : (n > 0) !== uphill ? (fits ? 'The numbers are right, but the direction is wrong. Switch the sign of your rise.' : `Both beams ${uphill ? 'fall' : 'climb'} to the right, so they can never make a square corner. Make your rise ${uphill ? 'positive' : 'negative'}.`)
+    : size === Math.abs(T.n) / T.d ? `Right direction. But you kept blue’s numbers in the same places. Trade them: what was across becomes up or down.`
+    : `Right direction, and ${Math.round(a)}° so far. You need to be ${size > want ? 'less steep' : 'steeper'}. Blue goes ${T.d} across and ${Math.abs(T.n)} ${T.n < 0 ? 'down' : 'up'}. In a square corner those two numbers trade places.`
   return (
     <>
       <Scene theme={theme} at={[0, 4, 11.5]} look={[0, 3.2, 0]} wide={10.4} burst={won} burstAt={[0, 3.6, 0.6]}>
         <Board accent={theme.accent}>
           <Beam m={T.n / T.d} b={T.want === 'par' ? T.b : 0} c="#5ab4ff" /><Beam m={n / d} b={0} c={ok ? '#fff3a0' : '#ffb84d'} glow={ok ? 2.6 : 1.7} />
+          <Legs n={T.n} d={T.d} b={T.want === 'par' ? T.b : 0} c="#8fd0ff" off={-0.03} /><Legs n={n} d={d} c="#ffd9a0" off={0.03} />
           {T.want === 'perp' && ok && <group position={[0, CY, 0.2]} rotation={[0, 0, Math.atan2(T.n, T.d)]}><M a={[0.36, 0.04, 0.03]} c="#ffffff" glow={1.6} p={[0.18, 0.36, 0]} /><M a={[0.04, 0.36, 0.03]} c="#ffffff" glow={1.6} p={[0.36, 0.18, 0]} /></group>}
         </Board>
         <Sign text={`${Math.round(a)}°`} w={1.6} h={0.9} max={0.8} font="display" position={[3.9, 4.8, 0.3]} c={ok ? '#fff3a0' : '#ffffff'} />
@@ -217,7 +238,7 @@ function Mirrors({ theme, solved, solve }: PlayProps) {
       <Dial id="n" label="Rise" value={n} min={-6} max={6} show={num(n)} onChange={setN} />
       <Dial id="d" label="Run" value={d} min={1} max={6} onChange={setD} />
       <p className="formula"><span className="blue">blue slope <b>{blue}</b></span> <span className="gold">your slope <b>{gold}</b></span> angle <b>{Math.round(a)}°</b></p>
-      <Say note={ok ? { t: T.want === 'par' ? 'Same slope, different height. Parallel.' : `A right angle. ${blue} and ${gold}: flipped over, with the sign switched. Multiply them and you get −1.`, k: 'good' } : { t: T.want === 'par' ? 'Parallel lines are equally steep.' : 'A right angle turns rise into run. What happens to the sign?', k: 'hint' }} />
+      <Say note={ok ? { t: T.want === 'par' ? 'Same slope, different height. Parallel.' : `A right angle. ${blue} and ${gold}: flipped over, with the sign switched. Multiply them and you get −1.`, k: 'good' } : { t: tip, k: 'hint' }} /><Help k="mirror" at={i} off={ok} />
       <Tally have={won} of={3} what="beams set" />
       {ok && i < 2 && <button className="btn" onClick={() => { setI(i + 1); setN(1); setD(1) }}>Next beam</button>}
     </>

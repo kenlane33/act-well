@@ -5,7 +5,7 @@ import { Hero } from '../engine/Cat'
 import { sfx } from '../engine/audio'
 import { Bob, M, Move, Sign, type V3 } from '../engine/toon'
 import type { Module, PlayProps } from '../lesson/types'
-import { Chips, Dial, Say, Scene, Tally, type Note } from '../lesson/ui'
+import { Chips, Dial, Help, Say, Scene, Tally, type Note } from '../lesson/ui'
 
 /** A straight rod between two points that share the same z. */
 const Rod = ({ a, b, r = 0.06, c, glow, z = 0 }: { a: [number, number]; b: [number, number]; r?: number; c: string; glow?: number; z?: number }) => {
@@ -44,7 +44,7 @@ function Rope({ theme, solved, solve }: PlayProps) {
       <Dial id="rope" label={hook ? 'Height of the hook' : 'Length of rope'} value={v} min={1} max={18} disabled={done} onChange={n => { setV(n); setThrown(false); setNote(null) }} />
       <p className="formula"><span className="blue"><b>{W.a}²</b></span>+ <span className="gold"><b>{b}²</b></span>= <b>{W.a * W.a + b * b}</b><br />rope² = {rope}² = <b>{rope * rope}</b></p>
       {!done && <button className="btn" onClick={toss}>Throw the rope</button>}
-      <Say note={note} /><Tally have={won} of={3} what="walls climbed" />
+      <Say note={note} /><Help k="rope" at={i} off={done} /><Tally have={won} of={3} what="walls climbed" />
       {done && i < 2 && <button className="btn" onClick={() => { setI(i + 1); setV(i ? 3 : 17); setThrown(false); setNote(null) }}>Next wall</button>}
     </>
   )
@@ -87,11 +87,12 @@ function Corner({ theme, solved, solve }: PlayProps) {
         <Move p={cat} k={4}><group rotation={[0, here === 'A' ? -1.4 : 0.5, 0]}><Hero /></group></Move>
       </Scene>
       <p className="claim"><small>Triangle {i + 1} of 4</small>{T.q}</p>
+      <p className="formula defs">sine = opposite ÷ hypotenuse<br />cosine = adjacent ÷ hypotenuse<br />tangent = opposite ÷ adjacent</p>
       {T.kind === 'stand' ? <Chips label="Stand at corner" options={[{ v: 'A', t: 'A' }, { v: 'B', t: 'B' }] as const as { v: 'A' | 'B'; t: string }[]} value={at} disabled={done} onPick={v => { setAt(v); setNote(null) }} />
         : <><Chips label="Top of the fraction" options={T.tri.map(n => ({ v: n, t: n }))} value={top} disabled={done} onPick={v => { setTop(v); setNote(null) }} /><Chips label="Bottom of the fraction" options={T.tri.map(n => ({ v: n, t: n }))} value={bot} disabled={done} onPick={v => { setBot(v); setNote(null) }} />
           <p className="formula">{T.fn} {T.at} = <b>{top ?? '?'}</b> / <b>{bot ?? '?'}</b></p></>}
       {!done && <button className="btn" disabled={T.kind === 'stand' ? !at : top === null || bot === null} onClick={check}>{T.kind === 'stand' ? 'This is the corner' : 'Check the ratio'}</button>}
-      <Say note={note ?? { t: 'The names belong to where you stand. Only the hypotenuse never moves.', k: 'hint' }} /><Tally have={won} of={4} what="triangles read" />
+      <Say note={note ?? { t: '“Opposite” is the side across from your cat. “Adjacent” is the short side beside it. The hypotenuse is always the longest.', k: 'hint' }} /><Help k="corner" at={i} off={done} /><Tally have={won} of={4} what="triangles read" />
       {done && i < TURNS.length - 1 && <button className="btn" onClick={() => { setI(i + 1); setAt(null); setTop(null); setBot(null); setNote(null) }}>Next triangle</button>}
     </>
   )
@@ -137,7 +138,7 @@ function Lob({ theme, solved, solve }: PlayProps) {
       <Dial id="pa" label="First bowl" value={a} min={-5} max={8} disabled={done || fly} onChange={chg(setA)} /><Dial id="pb" label="Second bowl" value={b} min={-5} max={8} disabled={done || fly} onChange={chg(setB)} />
       <p className="formula"><b>{fac(p)}{fac(q)}</b><br />= x²{mid}{last}</p>
       {!done && <button className="btn" disabled={fly || p === q} onClick={() => { setFly(true); setNote(null); setGo(g => g + 1); sfx('dash') }}>Toss the yarn</button>}
-      <Say note={note} /><Tally have={won} of={4} what="tosses landed" />
+      <Say note={note} /><Help k="lob" at={i} off={done} /><Tally have={won} of={4} what="tosses landed" />
       {done && i < LOBS.length - 1 && <button className="btn" onClick={() => { setI(i + 1); setA(0); setB(3); setNote(null) }}>Next toss</button>}
     </>
   )
