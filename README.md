@@ -1,0 +1,64 @@
+# ACT Well
+
+A 3D island for studying the ACT. You are a small Siamese cat in a cape. Each shrine teaches one section of the test, and every idea is something you do with your paws before anyone explains it.
+
+Not affiliated with ACT, Inc. ACT® is their registered trademark. All passages and questions are original.
+
+## Run it on a PC
+
+1. Install [bun](https://bun.sh) in PowerShell:
+
+   ```powershell
+   powershell -c "irm bun.sh/install.ps1 | iex"
+   ```
+
+2. In the project folder:
+
+   ```powershell
+   bun install
+   bun run dev
+   ```
+
+3. Open the address it prints.
+
+`bun run build` writes the finished site to `dist`. `bun run test` checks the content and the save codes.
+
+## Put it online
+
+`dist` is a plain static site with relative paths, so any host will do.
+
+| Host | What to do |
+| --- | --- |
+| Vercel or Netlify | Import the repository. Build command `bun run build`, output folder `dist`. |
+| GitHub Pages | In Settings, Pages, set Source to GitHub Actions. Then run "Publish to GitHub Pages" in the Actions tab. |
+
+Once it has its own web address, the Save screen also shows a QR code that opens the game on a phone with your progress.
+
+## How it plays
+
+- **Eleven halls in five shrines.** English 3, Math 3, Reading 2, Science 2, Writing 1. That is 39 chambers and 77 questions.
+- **A chamber** opens with a puzzle. Solve it by hand, and the rule appears afterwards as a codex page.
+- **A duel** ends each hall with five ACT-style questions. *Tap* if you are unsure. *Pounce* if you are certain: it pays double and costs double. Missed questions come back before the duel ends.
+- **Relics** from the first halls change how you move. **Kittens** from the deeper halls follow you around.
+- **The campfire** brings each question back after 1, 3, 7, 14 and then 30 days, sooner if you missed it.
+- **The Moon Gate** mixes everything you have beaten, at real test pace.
+
+## Progress
+
+Progress is saved in the browser as you play. *Save* gives you a code to load on another device. Loading joins the two saves and keeps the best of both, and it can be undone.
+
+There is no account and no server, so devices do not sync by themselves.
+
+## Adding a hall
+
+1. Copy the closest file in `src/modules`. A hall is three or more `Play` components, their rules and seven questions.
+2. Add its id, steps and question ids to the **end** of the lists in `src/catalog.ts`. Save codes depend on that order.
+3. Register it in `src/modules/index.ts`, and give its guardian a model in `src/lesson/Boss.tsx`.
+4. Run `bun run test`. It fails if anything was left out.
+
+| Folder | What is in it |
+| --- | --- |
+| `src/engine` | Cel shading, camera, cats, sound |
+| `src/lesson` | Chamber flow, duels, guardians, shared controls |
+| `src/modules` | The learning content |
+| `src/world` | The island, menus and save screen |

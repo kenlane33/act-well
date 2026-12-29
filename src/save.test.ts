@@ -1,0 +1,46 @@
+import { expect, test } from 'bun:test'
+import { FISH_IDS, HALLS, QUESTIONS, STEPS } from './catalog'
+import { HALL_LIST } from './modules'
+import { decode, encode, join } from './save'
+import { blank, dueNow, nextMemory, purse, upgrade } from './store'
+import { FISH } from './world/terrain'
+
+const rich = () => {
+  const s = blank()
+  s.progress.english = { steps: ['stand', 'lift'], trial: 0.8 }; s.progress.science2 = { steps: ['brew'], trial: null }
+  s.fish = ['a1', 'g3']; s.earned = 321; s.owned.push('hat:wizard', 'coat:flame'); s.coat = 'flame'; s.hat = 'wizard'
+  s.memory = { e1: { box: 0, due: 3 }, sb7: { box: 5, due: 99 } }; s.nights = 14; s.streak = 6; s.lastNight = 362; s.gateBest = 0.7
+  return s
+}
+test('the catalog lists everything in the game', () => {
+  expect(HALL_LIST.map(m => m.hall).sort()).toEqual([...HALLS].sort())
+  expect(HALL_LIST.flatMap(m => m.steps.map(s => `${m.hall}/${s.id}`)).sort()).toEqual([...STEPS].sort())
+  expect(HALL_LIST.flatMap(m => m.questions.map(q => q.id)).sort()).toEqual([...QUESTIONS].sort())
+  expect(FISH.map(f => f.id).sort()).toEqual([...FISH_IDS].sort())
+})
+test('a code survives the trip, typed sloppily', () => {
+  const s = rich(), back = decode(' ' + encode(s).toLowerCase().replaceAll('-', ' '))!
+  expect(back.progress).toEqual(s.progress); expect(back.fish).toEqual(s.fish); expect(back.owned.sort()).toEqual(s.owned.sort())
+  expect([back.coat, back.hat, back.earned, back.nights, back.streak, back.lastNight, back.gateBest]).toEqual(['flame', 'wizard', 321, 14, 6, 362, 0.7])
+  expect(back.memory.e1.box).toBe(0); expect(back.memory.sb7.box).toBe(3)
+  expect(decode('https://x.test/act/#p-' + encode(s))!.earned).toBe(321)
+})
+test('a damaged code is refused', () => {
+  const c = encode(rich()), i = 8
+  expect(decode(c.slice(0, i) + (c[i] === '7' ? '8' : '7') + c.slice(i + 1))).toBeNull()
+  expect(decode('hello')).toBeNull(); expect(decode('')).toBeNull(); expect(decode(c.slice(0, -4))).toBeNull()
+})
+test('joining keeps the best of both and never charges twice', () => {
+  const a = blank(), b = rich(); a.fish = ['a1', 'a2']; a.progress.english.trial = 1; a.progress.math.steps = ['ramp']; a.earned = 60; a.owned.push('hat:wizard')
+  const j = join(a, b)
+  expect(j.progress.english).toEqual({ steps: ['stand', 'lift'], trial: 1 }); expect(j.progress.math.steps).toEqual(['ramp'])
+  expect(j.fish.sort()).toEqual(['a1', 'a2', 'g3']); expect(purse(j)).toBe(3 + 321 - 14 - 10)
+})
+test('old saves are upgraded, not dropped', () => {
+  const s = upgrade({ progress: { english: { steps: ['stand'], trial: 0.6 } }, missed: ['e3'], fish: ['a4'], earned: 9 })
+  expect(s.progress.english.trial).toBe(0.6); expect(s.progress.math3.steps).toEqual([]); expect(s.memory.e3.box).toBe(0); expect(s.earned).toBe(9)
+})
+test('misses return today, hits drift further out', () => {
+  let m = nextMemory(undefined, false, 10); expect(dueNow({ x: m }, 10)).toEqual(['x'])
+  const gaps = [1, 2, 3, 4, 5].map(() => { const d = 10; m = nextMemory(m, true, d); return m.due - d }); expect(gaps).toEqual([1, 3, 7, 14, 30])
+})

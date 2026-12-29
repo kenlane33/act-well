@@ -1,0 +1,31 @@
+import { expect, test } from 'bun:test'
+import { HALL_LIST, MODULES } from './modules'
+import { BRIDGE, FISH, height, SHRINES, PILLARS } from './world/terrain'
+
+const mods = HALL_LIST, qs = mods.flatMap(m => m.questions)
+
+test('ids are unique', () => {
+  expect(new Set(qs.map(q => q.id)).size).toBe(qs.length)
+  for (const m of mods) expect(new Set(m.steps.map(s => s.id)).size).toBe(m.steps.length)
+})
+test('every question has four different choices, each explained', () => {
+  for (const q of qs) {
+    expect(new Set(q.choices).size).toBe(4)
+    expect(q.why.length).toBe(4)
+    for (const w of q.why) expect(w.length).toBeGreaterThan(15)
+  }
+})
+test('no letter is a giveaway within a shrine', () => {
+  for (const m of mods) for (let k = 0; k < 4; k++) expect(m.questions.filter(q => q.answer === k).length).toBeLessThanOrEqual(4)
+})
+test('every shrine is complete', () => {
+  for (const m of mods) { expect(m.steps.length).toBeGreaterThanOrEqual(m.hall in MODULES ? 4 : 3); expect(m.questions.length).toBeGreaterThanOrEqual(5) }
+})
+test('the mended bridge can be reached on foot', () => {
+  for (let x = -36; x > BRIDGE.x2 - 0.5; x -= 0.5) expect(Math.abs(height(x, BRIDGE.z) - BRIDGE.y)).toBeLessThan(0.45)
+})
+test('shrines, pillars and moonfish stand on dry land', () => {
+  for (const s of Object.values(SHRINES)) expect(height(s.x, s.z)).toBeGreaterThan(1.5)
+  for (const p of PILLARS) expect(height(p.x, p.z)).toBeGreaterThan(0.8)
+  for (const f of FISH) expect({ id: f.id, dry: height(f.x, f.z) > 0.6 }).toEqual({ id: f.id, dry: true })
+})

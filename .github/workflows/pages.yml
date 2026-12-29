@@ -1,0 +1,20 @@
+# Publishes the game to GitHub Pages. It only runs when you press "Run workflow" in the Actions tab.
+# First, in Settings > Pages, set Source to "GitHub Actions".
+name: Publish to GitHub Pages
+on: workflow_dispatch
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: { group: pages }
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.out.outputs.page_url }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun test src
+      - run: bun run build
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+      - id: out
+        uses: actions/deploy-pages@v4
