@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CatFace, Hero, restAnim, Sitter } from '../engine/Cat'
-import { sfx } from '../engine/audio'
+import { sfx, tune } from '../engine/audio'
 import { Bob, M } from '../engine/toon'
 import { findQuestions, HALL_LIST, hallOfQuestion, HALLS_BY_ID, hallsOf } from '../modules'
 import { dueNow, touchy, useGame, type State } from '../store'
+import { Mute } from '../world/Sound'
 import { SHRINES } from '../world/terrain'
 import { Boss } from './Boss'
 import { Duel, type DuelResult } from './Duel'
@@ -81,13 +82,14 @@ export function Lesson() {
     if (r.won) { useGame.getState().finishTrial(m.hall, r.firstTry / r.total, r.fish); sfx('relic') }
     setDuel(r)
   }, [m.hall])
+  useEffect(() => { if (at === m.steps.length && duel === 'on') { tune('duel', 'over'); return () => tune(null, 'over') } }, [at, duel, m])
   const onward = hallsOf(m.id).find(h => h.hall !== m.hall && g.progress[h.hall].trial === null)
   const idle = at < 0 || (!step && duel === 'gate')
 
   return (
     <div className="lesson" style={{ '--accent': m.theme.accent } as React.CSSProperties}>
       <header className="lesson-top">
-        <button className="btn small" onClick={leave}>Leave shrine</button>
+        <button className="btn small" onClick={leave}>Leave shrine</button><Mute />
         <nav aria-label="Chambers">
           {m.steps.map((s, i) => <button key={s.id} className={'dot' + (i === at ? ' on' : '') + (prog.steps.includes(s.id) ? ' done' : '')} aria-current={i === at} onClick={() => goto(i)}><span>{s.name}</span></button>)}
           <button className={'dot duel' + (at === m.steps.length ? ' on' : '') + (prog.trial !== null ? ' done' : '')} aria-current={at === m.steps.length} onClick={() => goto(m.steps.length)}><span>Duel</span></button>
@@ -208,7 +210,7 @@ export function Gate({ review = false }: { review?: boolean }) {
     return shuffle([...first, ...shuffle(open.filter(q => !first.includes(q))).slice(0, 10 - first.length)])
   }, [])
   const [res, setRes] = useState<DuelResult | null>(null)
-  const theme = { top: '#0d1a4a', low: '#4c62b8', ground: '#5b6ea8', rim: '#3b4678', accent: '#9fd0ff', sun: '#dfe8ff' }
+  const theme = { top: '#0d1a4a', low: '#4c62b8', ground: '#5b6ea8', rim: '#3b4678', accent: '#9fd0ff', sun: '#dfe8ff', air: review ? 'cinders' as const : 'stars' as const }
   const pace = useCallback((q: Question) => hallOfQuestion(q.id).pace, [])
   const done = useCallback((r: DuelResult) => {
     if (r.won) sfx('relic')
@@ -218,7 +220,7 @@ export function Gate({ review = false }: { review?: boolean }) {
   }, [review])
   return (
     <div className="lesson" style={{ '--accent': theme.accent } as React.CSSProperties}>
-      <header className="lesson-top"><button className="btn small" onClick={() => g.go('world')}>Back to the island</button></header>
+      <header className="lesson-top"><button className="btn small" onClick={() => g.go('world')}>Back to the island</button><Mute /></header>
       {!res ? <Duel questions={pool} theme={theme} boss="moon" bossName={review ? 'Tonight’s shadow' : 'The Moon Judge'} pace={review ? undefined : pace} onQuit={() => g.go('world')} onDone={done} /> : (
         <>
           <Scene theme={theme} at={[0, 3, 10]} burst={1} wide={8}><group scale={1.4}><Hero /></group></Scene>

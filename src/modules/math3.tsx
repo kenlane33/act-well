@@ -149,7 +149,7 @@ export const math3: Module = {
   guide: { name: 'Juniper', coat: 'blue' }, greeting: 'The stars are only triangles, very far apart. Come up, and mind the third step. It is an irrational one.',
   boss: { id: 'web', name: 'The Weaver of Angles', taunt: 'Six and eight make fourteen, little cat. Cut your rope to match, and jump.' },
   relic: { name: 'Comet the kitten', gives: 'A lilac point kitten who was caught in the web. He will follow you around the island.', how: 'He only walks in straight lines.', kitten: 'lilac' },
-  theme: { top: '#141e52', low: '#e58fa8', ground: '#7f86b8', rim: '#4c4f82', accent: '#ffd98a', sun: '#ffe2d0' },
+  theme: { top: '#141e52', low: '#e58fa8', ground: '#7f86b8', rim: '#4c4f82', accent: '#ffd98a', sun: '#ffe2d0', air: 'stars' },
   format: 'Geometry, trigonometry and quadratics bring in most of the harder ACT Math questions.', pace: 67,
   steps: [
     { id: 'rope', name: 'The Taut Rope', hook: 'Three paces out, four paces up. Why is the rope five, and not seven?', Play: Rope,

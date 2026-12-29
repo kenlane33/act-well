@@ -120,7 +120,7 @@ export const reading2: Module = {
   guide: { name: 'Cocoa', coat: 'chocolate' }, greeting: 'Two people looked at the same sunken ship and saw two different things. Listen to both before you take a side.',
   boss: { id: 'twins', name: 'The Arguing Masks', taunt: 'We disagree about everything. Or do we? One of us is lying, or neither.' },
   relic: { name: 'Fable the kitten', gives: 'A chocolate point kitten who was hiding between the masks. She will follow you around the island.', how: 'She stops whenever you stop, and listens.', kitten: 'chocolate' },
-  theme: { top: '#123f5c', low: '#f3b98f', ground: '#5f94a0', rim: '#41606e', accent: '#ffd08a', sun: '#ffe4c8' },
+  theme: { top: '#123f5c', low: '#f3b98f', ground: '#5f94a0', rim: '#41606e', accent: '#ffd08a', sun: '#ffe4c8', air: 'fireflies' },
   format: 'One ACT Reading section can be a pair of short passages. Some of its questions are about both at once.', pace: 67,
   steps: [
     { id: 'rings', name: 'Two Rings', hook: 'They want opposite things. What do they still agree on?', Play: Rings,

@@ -1,12 +1,13 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { Hero, restAnim, Sitter } from '../engine/Cat'
-import { sfx } from '../engine/audio'
+import { island, sfx } from '../engine/audio'
 import { Beam, Bushes, Flame, flower, gem, Lots, moss, mushroom, rock, Trees, wind, type Spot } from '../engine/nature'
 import { sculpt, type Blob } from '../engine/sculpt'
-import { Burst, Clouds, Motes, sideBySide, Sky } from '../engine/stage'
-import { Bob, build, geo, M, mat, Model, NOISE, painted, Sign, type V3 } from '../engine/toon'
+import { emit, Particles } from '../engine/particles'
+import { Clouds, sideBySide, Sky } from '../engine/stage'
+import { Bob, build, geo, M, mat, Model, NOISE, painted, Sign } from '../engine/toon'
 import { HALL_LIST, MODULES } from '../modules'
 import { calm, hasRelic, MODULE_IDS, useGame, touchy, useRelic, type Coat, type ModuleId, type Near } from '../store'
 import { Hearth, menhir, MoonGate, Plaza, SHRINE, Span, Tailoring, Tent } from './Buildings'
@@ -280,9 +281,7 @@ function Kitten({ i, coat, cape, trail }: { i: number; coat: Coat; cape: string;
 function Player() {
   const root = useRef<THREE.Group>(null!), shade = useRef<THREE.Mesh>(null!), sun = useRef<THREE.DirectionalLight>(null!), trail = useRef<THREE.Group>(null!)
   const anim = useRef(restAnim()), { camera, gl } = useThree()
-  const st = useRef({ vy: 0, jumps: 0, on: true, dash: 0, cool: 0, dir: Math.PI, safe: me.clone(), look: me.clone(), slip: 0, first: true })
-  const [pop, setPop] = useState(0), popAt = useRef<V3>([0, 0, 0])
-  const [popPos, setPopPos] = useState<V3>([0, 0, 0])
+  const st = useRef({ vy: 0, jumps: 0, on: true, dash: 0, cool: 0, dir: Math.PI, safe: me.clone(), look: me.clone(), slip: 0, first: true, stride: 0, puff: 0, fly: false, hear: 0 })
 
   useEffect(() => {
     const spot = useGame.getState().spot
@@ -309,7 +308,7 @@ function Player() {
     return () => {
       clear(); removeEventListener('keydown', down); removeEventListener('keyup', up); removeEventListener('blur', clear)
       el.removeEventListener('pointerdown', pd); removeEventListener('pointermove', pm); removeEventListener('pointerup', pu); removeEventListener('pointercancel', pu); el.removeEventListener('wheel', wh)
-      useGame.setState({ spot: [me.x, me.z] })
+      island(null); useGame.setState({ spot: [me.x, me.z] })
     }
   }, [gl])
 
@@ -324,7 +323,7 @@ function Player() {
     const sin = Math.sin(input.yaw), cos = Math.cos(input.yaw)
     let dx = ix * cos - iy * sin, dz = -ix * sin - iy * cos
     if (moving) { s.dir = Math.atan2(dx, dz); input.yaw -= ix * dt * 0.7 }
-    if (input.dash) { input.dash = false; if (hasRelic('writing') && s.cool <= 0 && !paused) { s.dash = 0.32; s.cool = 0.8; sfx('dash') } }
+    if (input.dash) { input.dash = false; if (hasRelic('writing') && s.cool <= 0 && !paused) { s.dash = 0.32; s.cool = 0.8; sfx('dash'); emit('ring', [me.x, me.y + 0.5, me.z], { c: '#ffb04a' }) } }
     let v = 8.2
     if (s.dash > 0) { s.dash -= dt; v = 25; dx = Math.sin(s.dir); dz = Math.cos(s.dir); s.vy = Math.max(s.vy, 0) }
     trail.current.visible = s.dash > 0
@@ -345,19 +344,30 @@ function Player() {
 
     if (input.jump) {
       input.jump = false
-      if (!paused && (s.on || s.jumps < (hasRelic('math') ? 2 : 1))) { s.vy = s.on ? 9.6 : 9; s.jumps = s.on ? 1 : 2; s.on = false; sfx('jump') }
+      if (!paused && (s.on || s.jumps < (hasRelic('math') ? 2 : 1))) { s.vy = s.on ? 9.6 : 9; s.jumps = s.on ? 1 : 2; sfx(s.on ? 'jump' : 'double'); emit(s.on ? 'dust' : 'ring', [me.x, me.y + 0.1, me.z], s.on ? { n: 5 } : { c: '#ffe27a', n: 26, v: 0.55 }); s.on = false }
     }
     const holding = k.has('Space') || k.has('glide')
     A.glide = !s.on && s.vy < 0 && holding && hasRelic('science')
+    if (A.glide && !s.fly) sfx('glide')
+    s.fly = A.glide; s.puff -= dt
+    if (s.puff <= 0 && (A.glide || s.dash > 0)) { s.puff = s.dash > 0 ? 0.016 : 0.05; if (s.dash > 0) emit('ember', [me.x, me.y + 0.5, me.z], { n: 3 }); else emit('trail', [me.x, me.y + 0.5, me.z]) }
     s.vy -= 25 * dt
     if (A.glide) s.vy = Math.max(s.vy, -1.5)
     me.y += s.vy * dt
     const g = ground(me.x, me.z, me.y)
     if (me.y <= g || (s.on && me.y - g < 0.45 && s.vy <= 0)) {
+      if (!s.on && s.vy < -5) { sfx('land'); emit('dust', [me.x, g + 0.12, me.z], { n: 9 }) }
       me.y = g; s.vy = 0; s.on = true; s.jumps = 0
       if (g > 0.9) s.safe.copy(me)
     } else if (s.on && me.y - g >= 0.45) { s.on = false; s.jumps = 1 }
-    if (me.y < -0.55) { sfx('splash'); useGame.getState().say('Cats and water do not mix.'); me.copy(s.safe); s.vy = 0; s.slip = 0.5; popAt.current = [me.x, me.y + 0.6, me.z]; setPopPos(popAt.current); setPop(p => p + 1) }
+    if (me.y < -0.55) { sfx('splash'); emit('splash', [me.x, 0.1, me.z], { n: 60 }); emit('bubble', [me.x, 0, me.z]); useGame.getState().say('Cats and water do not mix.'); me.copy(s.safe); s.vy = 0; s.slip = 0.5; emit('splash', [me.x, me.y + 0.6, me.z], { n: 24, v: 0.6 }) }
+
+    // paws on grass, sand or stone, and how much of the wind, the sea and the fire can be heard
+    if (s.on && moving && !s.dash) {
+      s.stride += v * Math.min(1, L) * dt
+      if (s.stride > 2.05) { s.stride = 0; const raw = height(me.x, me.z), hard = g > raw + 0.3 || Object.values(SHRINES).some(q => Math.hypot(q.x - me.x, q.z - me.z) < 4.8); sfx(hard ? 'stone' : g < 1.1 ? 'sand' : 'step'); if (!hard) emit('dust', [me.x, g + 0.08, me.z], { n: 2, size: 0.62, v: 0.5, c: g < 1.1 ? ['#fff0cc'] : ['#e9f0c4', '#cfe09a'] }) }
+    }
+    if ((s.hear -= dt) < 0) { s.hear = 0.4; const out = Math.hypot(me.x, me.z); island({ wind: Math.min(1, 0.4 + me.y * 0.07), sea: Math.min(1, Math.max(0.05, (out - 24) / 24)), fire: Math.max(0, 1 - Math.hypot(me.x - FIRE.x, me.z - FIRE.z) / 9) ** 2 }) }
 
     A.speed = moving || s.dash > 0 ? v * Math.min(1, L || 1) : 0; A.air = !s.on; A.hurt = s.slip > 0.2
     root.current.position.copy(me)
@@ -373,9 +383,10 @@ function Player() {
 
     // pickups and doorways
     const game = useGame.getState()
-    for (const f of FISH) if (Math.hypot(f.x - me.x, f.y - me.y - 0.7, f.z - me.z) < 1.35 && !game.fish.includes(f.id) && (!f.hidden || hasRelic('reading'))) { game.pick(f.id); sfx('fish'); setPopPos([f.x, f.y, f.z]); setPop(p => p + 1) }
+    for (const f of FISH) if (Math.hypot(f.x - me.x, f.y - me.y - 0.7, f.z - me.z) < 1.35 && !game.fish.includes(f.id) && (!f.hidden || hasRelic('reading'))) { game.pick(f.id); sfx('fish'); emit('star', [f.x, f.y, f.z], { c: f.hidden ? '#dcc6ff' : '#9fe0ff' }); emit('bubble', [f.x, f.y, f.z], { n: 10 }); emit('ring', [f.x, f.y, f.z], { c: '#ffffff', n: 28, v: 0.7 }) }
     let near: Near = MODULE_IDS.find(id => Math.hypot(SHRINES[id].x - me.x, SHRINES[id].z - me.z) < 6.4) ?? null
     if (!near) near = Math.hypot(me.x - TAILOR.x, me.z - TAILOR.z) < 4.2 ? 'tailor' : Math.hypot(me.x - GATE.x, me.z - GATE.z) < 4.2 ? 'gate' : Math.hypot(me.x - FAIR.x, me.z - FAIR.z) < 4.4 ? 'fair' : Math.hypot(me.x, me.z) < 3.6 ? 'fire' : null
+    if (near && near !== game.near) sfx('near')
     if (near !== game.near) useGame.setState({ near })
   })
   return (
@@ -383,7 +394,6 @@ function Player() {
       <group ref={root} rotation={[0, Math.PI, 0]}><Hero anim={anim} /><group ref={trail} visible={false}>{[0, 1, 2, 3].map(i => <group key={i} position={[0, 0.7, -0.3 - i * 0.6]} rotation={[-Math.PI / 2, 0, 0]}><Flame s={0.95 - i * 0.16} /></group>)}</group></group>
       <mesh ref={shade} rotation={[-Math.PI / 2, 0, 0]} geometry={geo('circle', [0.42, 20])} material={mat({ c: '#16321c', op: 0.35, glow: 1 })} raycast={() => null} />
       <directionalLight ref={sun} intensity={2.8} color="#ffeccb" castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0008} shadow-normalBias={0.08}><orthographicCamera attach="shadow-camera" args={[-34, 34, 34, -34, 1, 90]} /></directionalLight>
-      <Burst go={pop} p={popPos} c="#9fe0ff" n={18} />
     </>
   )
 }
@@ -429,7 +439,7 @@ export function World({ title = false }: { title?: boolean }) {
       {MODULE_IDS.map(id => <Shrine key={id} id={id} />)}
       {PILLARS.map((p, i) => <group key={i} position={[p.x, p.top - 3.4, p.z]}><Model of={stack()} o={0.04} /></group>)}
       {ISLES.slice(1).map(([x, z, , y], i) => <Beam key={i} c="#9fe0ff" r={0.8} h={26} op={0.4} position={[x, y + 13, z]} />)}
-      <Motes n={high ? 70 : 24} r={46} h={9} size={0.09} c="#fff6bf" />
+      <Particles kind="pollen" n={260} r={46} h={9} position={[0, 0.8, 0]} /><Particles kind="petals" n={260} r={34} h={9} position={[0, 1.4, 0]} /><Particles kind="leaves" n={170} r={42} h={9} position={[0, 1.6, 0]} /><Particles kind="glitter" n={420} r={120} h={0.5} position={[0, 0.1, 0]} />
       {title ? <Flyby /> : <><Player /><Litter /><Pace /></>}
     </>
   )

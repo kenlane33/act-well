@@ -27,7 +27,8 @@ export interface Saved {
   gateBest: number
   games: Partial<Record<GameId, number>>   // best score in each festival game, out of 12
   essay: string
-  sound: boolean; music: boolean; quality: 'high' | 'low'
+  /** Volumes run from 0 to 10. */
+  soundVol: number; musicVol: number; muted: boolean; quality: 'high' | 'low'
   seenHelp: boolean
 }
 export interface State extends Saved {
@@ -62,13 +63,16 @@ export const dueNow = (memory: Record<string, Memory>, day = today()) =>
 export const blank = (): Saved => ({
   progress: fresh(), fish: [], earned: 0, owned: ['cape:#2f6fe0', 'coat:seal', 'hat:none'],
   coat: 'seal', cape: '#2f6fe0', hat: 'none', memory: {}, nights: 0, streak: 0, lastNight: -9, gateBest: 0, games: {}, essay: '',
-  sound: true, music: true, quality: 'high', seenHelp: false,
+  soundVol: 7, musicVol: 6, muted: false, quality: 'high', seenHelp: false,
 })
 export const pickSaved = (s: Saved): Saved => Object.fromEntries((Object.keys(blank()) as (keyof Saved)[]).map(k => [k, s[k]])) as unknown as Saved
 
 /** Reads any older save into today's shape. New halls start empty; nothing already earned is dropped. */
 export function upgrade(old: unknown): Saved {
-  const o = (old ?? {}) as Partial<Saved> & { missed?: string[] }, b = blank()
+  const o = (old ?? {}) as Partial<Saved> & { missed?: string[]; sound?: boolean; music?: boolean }, b = blank()
+  // Before there were volumes, each was only on or off.
+  if (o.sound === false) b.soundVol = 0
+  if (o.music === false) b.musicVol = 0
   const progress = { ...b.progress }
   for (const [k, v] of Object.entries(o.progress ?? {})) progress[k as HallId] = { steps: v.steps ?? [], trial: v.trial ?? null }
   const memory = { ...o.memory }
@@ -76,6 +80,8 @@ export function upgrade(old: unknown): Saved {
   return pickSaved({ ...b, ...o, progress, memory, games: { ...o.games } })
 }
 
+/** Settings that belong to this device, not to the player. */
+export const device = (s: Saved) => ({ soundVol: s.soundVol, musicVol: s.musicVol, muted: s.muted, quality: s.quality })
 export const KEY = 'act-well-v1', BACKUP = 'act-well-backup'
 /** Keeps the save as it was before anything that rewrites it, so it can be undone. */
 export function backup() { try { localStorage.setItem(BACKUP, JSON.stringify(pickSaved(useGame.getState()))) } catch { /* storage may be blocked */ } }
@@ -84,7 +90,7 @@ export function restore() {
     const raw = localStorage.getItem(BACKUP)
     if (!raw) return false
     const now = pickSaved(useGame.getState())
-    useGame.setState(upgrade(JSON.parse(raw)))
+    useGame.setState({ ...upgrade(JSON.parse(raw)), ...device(now) })
     localStorage.setItem(BACKUP, JSON.stringify(now))
     return true
   } catch { return false }
@@ -126,7 +132,7 @@ export const useGame = create<State>()(persist((set, get) => ({
     set({ owned: [...s.owned, id] })
     return true
   },
-  erase: () => { backup(); set({ ...blank(), view: 'title', panel: null, spot: null }) },
+  erase: () => { backup(); set({ ...blank(), ...device(get()), view: 'title', panel: null, spot: null }) },
 }), { name: KEY, partialize: s => pickSaved(s) as unknown as State, merge: (saved, now) => ({ ...now, ...upgrade(saved) }) }))
 
 /** What was spent is worked out from what is owned, so merging two saves can never charge twice. */

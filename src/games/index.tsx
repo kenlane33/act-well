@@ -6,6 +6,7 @@ import type { Theme } from '../engine/stage'
 import { Bob } from '../engine/toon'
 import { Scene } from '../lesson/ui'
 import { touchy, useGame } from '../store'
+import { Mute } from '../world/Sound'
 import { FAIR } from '../world/terrain'
 import { Herd } from './Herd'
 import { Hunt } from './Hunt'
@@ -16,14 +17,14 @@ import { Rain } from './Rain'
 import { Roof } from './Roof'
 
 interface Info { name: string; trains: string; line: string; how: string[]; keys: string; theme: Theme; Play: ComponentType<GameProps> }
-const night = (accent: string, top: string, low: string, ground: string, rim: string): Theme => ({ accent, top, low, ground, rim, sun: '#fff0d8' })
+const night = (accent: string, top: string, low: string, ground: string, rim: string, air: Theme['air']): Theme => ({ air, accent, top, low, ground, rim, sun: '#fff0d8' })
 export const GAMES: Record<GameId, Info> = {
-  rain: { name: 'Fish Rain', trains: 'Quick math', line: 'Catch the one fish that is right before they all land.', how: ['Three fish fall. One carries the right answer.', 'Stand under it. A run of catches makes them fall faster.'], keys: 'Arrow keys move. Down drops the fish.', theme: night('#62b8ff', '#2a4fa8', '#a8dcf0', '#5f9fb8', '#3f6f8a'), Play: Rain },
-  roof: { name: 'Rooftop Run', trains: 'Grammar and punctuation', line: 'Climb the tower by leaping to the words that fit.', how: ['Read the sentence and find its gap.', 'Leap to the ledge that fills it. Wrong ledges crumble.'], keys: 'Keys 1, 2 and 3 leap.', theme: night('#ff9ab8', '#5a3f9a', '#ffc0a8', '#b87a8a', '#7a4a68'), Play: Roof },
-  herd: { name: 'Kitten Herding', trains: 'Sorting ideas', line: 'Send each kitten to the pen its words belong in.', how: ['Each kitten carries a sentence, a clue or a number.', 'Pick its pen. The three pens change from game to game.'], keys: 'Keys 1, 2 and 3 choose a pen.', theme: night('#a5e88a', '#2f86a8', '#d8f4d0', '#7cbf5a', '#4f7a44'), Play: Herd },
-  pairs: { name: 'Lantern Pairs', trains: 'Facts, formulas and words', line: 'Set lanterns free by joining two that mean the same.', how: ['Light one lantern, then its partner.', 'Two boards of six pairs. A pair counts if you never mixed it up.'], keys: 'Click or tap the lanterns.', theme: night('#ffc46a', '#1f2458', '#8a6ab8', '#6a5a92', '#433a6a'), Play: Pairs },
-  hunt: { name: 'Moth Hunt', trains: 'Proofreading', line: 'Find the word that a grammar moth has spoiled.', how: ['One word may be wrong. Touch it to net the moth.', 'Some sentences are clean, just as they are on the test.'], keys: 'Click or tap a word.', theme: night('#d0b0ff', '#2c2450', '#a88ad0', '#6a5a80', '#43385a'), Play: Hunt },
-  path: { name: 'Stepping Stones', trains: 'Order and logic', line: 'Cross the river by putting things in order.', how: ['Touch the stones from first to last.', 'Some crossings use numbers, others use the parts of a paragraph.'], keys: 'Keys 1 to 4 choose a stone.', theme: night('#7dffe0', '#1f7f9a', '#c8f4e4', '#6cb87a', '#4a6f5a'), Play: Path },
+  rain: { name: 'Fish Rain', trains: 'Quick math', line: 'Catch the one fish that is right before they all land.', how: ['Three fish fall. One carries the right answer.', 'Stand under it. A run of catches makes them fall faster.'], keys: 'Arrow keys move. Down drops the fish.', theme: night('#62b8ff', '#2a4fa8', '#a8dcf0', '#5f9fb8', '#3f6f8a', 'bubbles'), Play: Rain },
+  roof: { name: 'Rooftop Run', trains: 'Grammar and punctuation', line: 'Climb the tower by leaping to the words that fit.', how: ['Read the sentence and find its gap.', 'Leap to the ledge that fills it. Wrong ledges crumble.'], keys: 'Keys 1, 2 and 3 leap.', theme: night('#ff9ab8', '#5a3f9a', '#ffc0a8', '#b87a8a', '#7a4a68', 'petals'), Play: Roof },
+  herd: { name: 'Kitten Herding', trains: 'Sorting ideas', line: 'Send each kitten to the pen its words belong in.', how: ['Each kitten carries a sentence, a clue or a number.', 'Pick its pen. The three pens change from game to game.'], keys: 'Keys 1, 2 and 3 choose a pen.', theme: night('#a5e88a', '#2f86a8', '#d8f4d0', '#7cbf5a', '#4f7a44', 'pollen'), Play: Herd },
+  pairs: { name: 'Lantern Pairs', trains: 'Facts, formulas and words', line: 'Set lanterns free by joining two that mean the same.', how: ['Light one lantern, then its partner.', 'Two boards of six pairs. A pair counts if you never mixed it up.'], keys: 'Click or tap the lanterns.', theme: night('#ffc46a', '#1f2458', '#8a6ab8', '#6a5a92', '#433a6a', 'fireflies'), Play: Pairs },
+  hunt: { name: 'Moth Hunt', trains: 'Proofreading', line: 'Find the word that a grammar moth has spoiled.', how: ['One word may be wrong. Touch it to net the moth.', 'Some sentences are clean, just as they are on the test.'], keys: 'Click or tap a word.', theme: night('#d0b0ff', '#2c2450', '#a88ad0', '#6a5a80', '#43385a', 'fireflies'), Play: Hunt },
+  path: { name: 'Stepping Stones', trains: 'Order and logic', line: 'Cross the river by putting things in order.', how: ['Touch the stones from first to last.', 'Some crossings use numbers, others use the parts of a paragraph.'], keys: 'Keys 1 to 4 choose a stone.', theme: night('#7dffe0', '#1f7f9a', '#c8f4e4', '#6cb87a', '#4a6f5a', 'leaves'), Play: Path },
 }
 export const play = (game: GameId) => { sfx('meow'); useGame.setState({ game }); useGame.getState().go('game') }
 /** The game with the lowest best score, leaving out the one just played. */
@@ -52,7 +53,7 @@ export function Game() {
   const next = after(g.game, g.games)
   return (
     <div className="lesson game" style={{ '--accent': info.theme.accent } as React.CSSProperties}>
-      <header className="lesson-top"><button className="btn small" onClick={leave}>Leave the festival</button><button className="btn small" onClick={() => { sfx('tap'); g.open('games') }}>All games</button></header>
+      <header className="lesson-top"><button className="btn small" onClick={leave}>Leave the festival</button><button className="btn small" onClick={() => { sfx('tap'); g.open('games') }}>All games</button><Mute /></header>
       {phase === 'on' ? <info.Play key={round} theme={info.theme} onDone={done} /> : phase === 'ready' ? (
         <>
           <Festival theme={info.theme} />

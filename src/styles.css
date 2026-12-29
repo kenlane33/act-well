@@ -202,3 +202,11 @@ textarea { font: 400 19px/1.5 var(--book); background: var(--cream); color: var(
 .told { display: grid; gap: 12px; justify-items: start } .told .say { width: 100% } .tally .combo { margin-left: auto }
 .missed { list-style: none; display: grid; gap: 10px; padding: 0 } .missed li { background: var(--seal2); border-radius: 12px; padding: 11px 15px; line-height: 1.35 } .missed b { color: var(--accent) }
 @media (max-width: 520px) and (max-aspect-ratio: 6/5) { .hud-tr { gap: 4px } .hud-tr .btn { font-size: 14px; padding: 8px 0 } .ask { font-size: 23px } .ask.book { font-size: 21px } }
+
+/* sound */
+.btn.mute { width: 44px; height: 44px; padding: 0; display: inline-grid; place-items: center; flex: none } .mute svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round } .mute .solid { fill: currentColor; stroke-linejoin: round; stroke-width: 1.6 }
+.mix { display: grid; gap: 16px; width: 100% }
+.title .mute, .hud > .mute { position: absolute; right: calc(16px + var(--sr)); top: calc(16px + var(--st)) } .hud .hud-tr { right: calc(70px + var(--sr)) }
+@media (max-height: 520px) and (min-aspect-ratio: 6/5) { .hud > .mute, .title .mute { top: 8px } .hud > .mute { right: calc(8px + var(--sr)) } .hud .hud-tr { right: calc(58px + var(--sr)) } }
+@media (max-width: 520px) and (max-aspect-ratio: 6/5) { .hud > .mute { right: 12px; top: calc(68px + var(--st)) } .hud .hud-tr { right: 12px } }
+@media (max-width: 1200px) and (min-width: 521px) { .hud-tr { max-width: 58vw; flex-wrap: nowrap; gap: 6px } .hud-tr .btn { padding: 8px 10px; font-size: 16px } .hud-tl { max-width: 34vw } .lesson-top nav { flex-wrap: nowrap; overflow-x: auto; flex: 1 1 0; scrollbar-width: none } .lesson-top .dot { flex: none } .lesson-top .dot span { white-space: nowrap } }

@@ -69,11 +69,12 @@ export function Duel({ questions, theme, boss, bossName, pace, onDone, onQuit }:
       setCombo(c); r.fish += (bold ? 2 : 1) + (c >= 3 ? 1 : 0)
       const done = [...cleared, q.id]
       setCleared(done); setHits(h => h + 1); sfx('good')
-      setTimeout(() => setPose(done.length === questions.length ? 'gone' : 'hit'), 380)
+      const last = done.length === questions.length
+      setTimeout(() => { setPose(last ? 'gone' : 'hit'); sfx(last ? 'fall' : 'hit') }, 380)
       anim.current.cheer = true
     } else {
       setCombo(0); setLives(l => Math.max(0, l - (bold ? 2 : 1)))
-      setQueue(k => [...k, q]); sfx('bad'); setPose('lunge'); anim.current.hurt = true
+      setQueue(k => [...k, q]); sfx('lunge'); setTimeout(() => sfx('bad'), 320); setPose('lunge'); anim.current.hurt = true
     }
     setTimeout(() => { setPose(p => p === 'gone' ? p : 'idle'); anim.current.hurt = anim.current.cheer = false }, 1100)
     setTold({ right, bold })
@@ -127,7 +128,7 @@ export function Duel({ questions, theme, boss, bossName, pace, onDone, onQuit }:
                 <button className={'choice' + cls} disabled={!!told} aria-pressed={pick === i}
                   onClick={() => { sfx('tap'); setPick(i); setStruck(s => s.filter(x => x !== i)) }}><b>{'ABCD'[i]}</b><span>{c}</span></button>
                 {!told && <button className="strike" aria-label={`Cross out choice ${'ABCD'[i]}`} aria-pressed={struck.includes(i)}
-                  onClick={() => { setStruck(s => s.includes(i) ? s.filter(x => x !== i) : [...s, i]); if (pick === i) setPick(null) }}>×</button>}
+                  onClick={() => { sfx('tap'); setStruck(s => s.includes(i) ? s.filter(x => x !== i) : [...s, i]); if (pick === i) setPick(null) }}>×</button>}
                 {told && (i === pick || i === q.answer) && <p className="why">{q.why[i]}</p>}
               </li>
             )

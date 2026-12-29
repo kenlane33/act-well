@@ -251,7 +251,7 @@ export const math: Module = {
   greeting: 'Everything up here is steep, and steepness is only a fraction. Build it with your paws first. The formula will feel like something you already knew.',
   boss: { id: 'golem', name: 'The Grade Golem', taunt: 'I stand between you and y. Few remember which way is run.' },
   relic: { name: 'Skyhook Boots', gives: 'They let you jump a second time in mid-air.', how: 'Press Space again while you are off the ground. Tall pillars are now in reach.', howTouch: 'Tap Jump again while you are off the ground. Tall pillars are now in reach.' },
-  theme: { top: '#2f7fe0', low: '#ffe9bf', ground: '#d9c06a', rim: '#a98a63', accent: '#ffd257' },
+  theme: { top: '#2f7fe0', low: '#ffe9bf', ground: '#d9c06a', rim: '#a98a63', accent: '#ffd257', air: 'numbers' },
   format: 'ACT Math: 45 questions in 50 minutes, about 67 seconds each.', pace: 67,
   steps: [
     { id: 'ramp', name: 'Ramps and Rays', hook: 'Can ramps of different sizes be equally steep?', Play: Steepness,

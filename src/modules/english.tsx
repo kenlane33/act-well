@@ -242,7 +242,7 @@ export const english: Module = {
   greeting: 'My bridges are built of sentences. Some joints hold and some drop you in the river. Learn to tell which before you step.',
   boss: { id: 'splicer', name: 'The Splicer', taunt: 'I fuse what should be parted, and all I need is one small comma.' },
   relic: { name: 'Keystone Semicolon', gives: 'It mends the broken bridge in the west.', how: 'Walk across to Comma Isle and see what is there.' },
-  theme: { top: '#3f9ee8', low: '#d8f3e6', ground: '#8cc56a', rim: '#7d8a74', accent: '#b9f26b' },
+  theme: { top: '#3f9ee8', low: '#d8f3e6', ground: '#8cc56a', rim: '#7d8a74', accent: '#b9f26b', air: 'leaves' },
   format: 'ACT English: 50 questions in 35 minutes, about 42 seconds each.', pace: 42,
   steps: [
     { id: 'stand', name: 'Standing Stones', hook: 'Why does a two-word stone stand while longer ones fall over?', Play: Stones,

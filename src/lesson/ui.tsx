@@ -1,17 +1,23 @@
-import { useState, type ReactNode } from 'react'
-import { sfx } from '../engine/audio'
-import { Arena, Burst, InScene, Shot, type Theme } from '../engine/stage'
+import { useEffect, useState, type ReactNode } from 'react'
+import { heard, sfx } from '../engine/audio'
+import { Burst, emit } from '../engine/particles'
+import { Arena, InScene, Shot, type Theme } from '../engine/stage'
 import type { V3 } from '../engine/toon'
 import { HINTS } from './hints'
 
 /** The 3D half of a step. */
 export function Scene({ theme, at = [0, 4.2, 12.5], look = [0, 2, 0], wide = 12, burst = 0, burstAt, disc, children }:
   { theme: Theme; at?: V3; look?: V3; wide?: number; burst?: number; burstAt?: V3; disc?: boolean; children: ReactNode }) {
+  // The solve and relic tunes always come with confetti, whichever puzzle played them.
+  useEffect(() => {
+    const f = (n: string) => { if (n !== 'solve' && n !== 'relic') return; for (const x of [-4.5, 4.5]) emit('confetti', [x, 1, 1], { n: n === 'relic' ? 80 : 45 }); emit('ring', [0, 0.4, 0], { c: theme.accent, size: 1.4, v: 1.5 }) }
+    heard.add(f); return () => { heard.delete(f) }
+  }, [theme])
   return (
     <InScene>
       <Arena theme={theme} disc={disc}>{children}</Arena>
       <Shot at={at} look={look} wide={wide} />
-      <Burst go={burst} p={burstAt} c={theme.accent} />
+      <Burst go={burst} p={burstAt} c={theme.accent} kind={['star', 'spark', 'ring']} n={22} />
     </InScene>
   )
 }

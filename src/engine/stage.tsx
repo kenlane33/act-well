@@ -1,10 +1,11 @@
-import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
+import { Component, Suspense, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Bloom, BrightnessContrast, EffectComposer, HueSaturation, Vignette } from '@react-three/postprocessing'
 import { create } from 'zustand'
 import * as THREE from 'three'
 import { calm, useGame } from '../store'
 import { Bushes, Clouds, crystal, fallMat, flower, gem, Lots, rock, Trees, tuft, Wind, wind, type Spot, type TreeKind } from './nature'
+import { Emitted, Particles, type LookId } from './particles'
 import { Bob, build, geo, hued, M, mat, Model, NOISE, painted, type V3 } from './toon'
 export { Clouds }
 
@@ -37,7 +38,7 @@ export function Stage() {
     <Guard>
       <Canvas className="stage" flat shadows={high ? 'percentage' : false} dpr={high ? [1, 1.75] : 1}
         gl={{ antialias: !high, powerPreference: 'high-performance' }} camera={{ fov: 45, near: 0.1, far: 420, position: [0, 5, 14] }}>
-        <Wind /><Contents />
+        <Wind /><Contents /><Emitted />
         {high && (
           <EffectComposer multisampling={4}>
             <Bloom luminanceThreshold={1} luminanceSmoothing={0.15} intensity={0.7} mipmapBlur />
@@ -88,7 +89,7 @@ export function Shot({ at, look = [0, 1.8, 0], panel = true, fov = 45, wide = 11
   return null
 }
 
-export interface Theme { top: string; low: string; ground: string; rim: string; accent: string; sun?: string }
+export interface Theme { top: string; low: string; ground: string; rim: string; accent: string; sun?: string; /** What drifts through the air here. */ air?: LookId }
 
 const SKY_SUN = new THREE.Vector3(-0.42, 0.3, -0.86).normalize()
 /** Deep to pale, with a sun, its glow, and brushed high cloud. */
@@ -109,46 +110,6 @@ export function Sky({ top, low, r = 300, sun = SKY_SUN, warm = '#ffe6b8' }: { to
       }`,
   }), [top, low, sun, warm])
   return <mesh geometry={geo('ball', [r, 48, 32])} material={m} raycast={() => null} frustumCulled={false} renderOrder={-10} />
-}
-
-/** Drifting motes of light. */
-export function Motes({ n = 60, r = 12, h = 8, c = '#fff3b0', size = 0.07, fall = 0.25, front = r }: { front?: number; n?: number; r?: number; h?: number; c?: string; size?: number; fall?: number }) {
-  const ref = useRef<THREE.InstancedMesh>(null!)
-  const seeds = useMemo(() => Array.from({ length: n }, () => [(Math.random() - 0.5) * 2 * r, Math.random() * h, front - Math.random() * (r + front), Math.random() * 6]), [n, r, h, front])
-  const o = useMemo(() => new THREE.Object3D(), [])
-  useFrame(s => {
-    const t = s.clock.elapsedTime
-    seeds.forEach(([x, y, z, k], i) => {
-      const yy = (((y + t * fall) % h) + h) % h
-      o.position.set(x + Math.sin(t * 0.6 + k) * 0.6, yy, z + Math.cos(t * 0.5 + k) * 0.6)
-      o.scale.setScalar(size * (0.6 + 0.4 * Math.sin(t * 2 + k)) * Math.min(1, yy, h - yy))
-      o.updateMatrix(); ref.current.setMatrixAt(i, o.matrix)
-    })
-    ref.current.instanceMatrix.needsUpdate = true
-  })
-  return <instancedMesh ref={ref} args={[geo('oct', [1, 0]), mat({ c, glow: 1.8 }), n]} frustumCulled={false} raycast={() => null} />
-}
-
-/** A ring of sparks. Change `go` to fire it. */
-export function Burst({ go, p = [0, 2, 0], c = '#ffe27a', n = 34 }: { go: number; p?: V3; c?: string; n?: number }) {
-  const ref = useRef<THREE.InstancedMesh>(null!)
-  const age = useRef(9)
-  const dirs = useMemo(() => Array.from({ length: n }, () => new THREE.Vector3().randomDirection().multiplyScalar(2 + Math.random() * 3.4)), [n])
-  const o = useMemo(() => new THREE.Object3D(), [])
-  useEffect(() => { if (go) age.current = 0 }, [go])
-  useFrame((_, dt) => {
-    age.current += Math.min(dt, 0.05)
-    const t = age.current
-    ref.current.visible = t < 1.3
-    if (t >= 1.3) return
-    dirs.forEach((d, i) => {
-      o.position.copy(d).multiplyScalar(1 - Math.exp(-3 * t)); o.position.y -= t * t * 1.6
-      o.rotation.set(t * 5 + i, t * 4, 0); o.scale.setScalar(0.17 * Math.max(0, 1 - t / 1.3)); o.updateMatrix()
-      ref.current.setMatrixAt(i, o.matrix)
-    })
-    ref.current.instanceMatrix.needsUpdate = true
-  })
-  return <instancedMesh ref={ref} position={p} visible={false} args={[geo('oct', [1, 0]), mat({ c, glow: 2.2 }), n]} frustumCulled={false} raycast={() => null} />
 }
 
 export function Sun({ at = [9, 16, 10], c = '#fff0d2', reach = 14, power = 2.75 }: { at?: V3; c?: string; reach?: number; power?: number }) {
@@ -210,7 +171,8 @@ export function Arena({ theme, children, disc = true }: { theme: Theme; children
       <Sun c={theme.sun} />
       <Clouds n={11} r={120} y={16} size={2.3} c={blend('#ffffff', theme.low, 0.22)} />
       <Clouds n={9} r={64} y={-20} size={1.8} c={blend('#ffffff', theme.low, 0.4)} />
-      <Motes c={theme.accent} front={3.5} />
+      <Particles kind="pollen" c={theme.accent} n={60} r={13} d={8} h={9} size={1.3} position={[0, 0, -4]} />
+      {theme.air && <Particles kind={theme.air} n={80} r={12} d={8} h={9} position={[0, -0.5, -4.4]} />}
       {isles.map(([x, y, z, R], i) => <Bob key={i} position={[x, y, z]} h={0.35} w={0.35 + i * 0.05}><mesh geometry={crag('isle' + (i % 2), R, turf, theme.rim, i)} material={hued} raycast={() => null} /><mesh geometry={geo('circle', [R * 1.01, 30])} material={mat({ c: turf })} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null} />
         {i !== 5 && <mesh material={fallMat()} position={[R * 0.45, -R * 1.5, R * 0.93]} rotation={[0, 0.3, 0]} raycast={() => null}><planeGeometry args={[R * 0.32, R * 3]} /></mesh>}</Bob>)}
       <Trees kind={i2k(theme)} at={isles.flatMap(([x, y, z, R], i) => [0, 1, 2].slice(0, R > 3 ? 3 : 1).map(j => ({ x: x + Math.cos(j * 2.3 + i) * R * 0.5, y: y - 0.1, z: z + Math.sin(j * 2.3 + i) * R * 0.45, s: R * (0.2 + ((i + j) % 3) * 0.05), r: j + i })))} />

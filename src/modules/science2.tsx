@@ -145,7 +145,7 @@ export const science2: Module = {
   guide: { name: 'Wisteria', coat: 'lilac' }, greeting: 'Everything down here is connected to something else. The trick is to find out what, without drowning.',
   boss: { id: 'kraken', name: 'The Data Kraken', taunt: 'Eight arms, eight figures. By the time you read the last one, you will have forgotten the first.' },
   relic: { name: 'Ripple the kitten', gives: 'A blue point kitten who rode the kraken for fun. He will follow you around the island.', how: 'He is not afraid of water, only of baths.', kitten: 'blue' },
-  theme: { top: '#0c4a5e', low: '#a8ecd4', ground: '#5aa596', rim: '#2f6a68', accent: '#8dffd6', sun: '#e2fff4' },
+  theme: { top: '#0c4a5e', low: '#a8ecd4', ground: '#5aa596', rim: '#2f6a68', accent: '#8dffd6', sun: '#e2fff4', air: 'bubbles' },
   format: 'ACT Science questions often need two figures: one gives you the number that unlocks the other.', pace: 60,
   steps: [
     { id: 'dive', name: 'The Diving Bell', hook: 'Neither graph shows both depth and bubbles. How can you still know?', Play: Dive,

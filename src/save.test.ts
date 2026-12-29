@@ -46,3 +46,11 @@ test('misses return today, hits drift further out', () => {
   let m = nextMemory(undefined, false, 10); expect(dueNow({ x: m }, 10)).toEqual(['x'])
   const gaps = [1, 2, 3, 4, 5].map(() => { const d = 10; m = nextMemory(m, true, d); return m.due - d }); expect(gaps).toEqual([1, 3, 7, 14, 30])
 })
+
+test('volumes stay with the device, and old on or off switches carry over', () => {
+  const old = upgrade({ sound: false, music: true })
+  expect([old.soundVol, old.musicVol, old.muted]).toEqual([0, 6, false])
+  const here = { ...blank(), soundVol: 3, musicVol: 0, muted: true }, there = decode(encode({ ...blank(), soundVol: 9 }))!
+  const both = join(here, there)
+  expect([both.soundVol, both.musicVol, both.muted]).toEqual([3, 0, true])
+})

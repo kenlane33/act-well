@@ -185,7 +185,7 @@ export const science: Module = {
   greeting: 'You will not need to memorize facts here. The numbers are always in front of you. The skill is in asking them the right question.',
   boss: { id: 'fog', name: 'The Confounder', taunt: 'Was it the light, or the water, or the soil? You changed them all, so you will never know.' },
   relic: { name: 'Gale Cloak', gives: 'It lets you glide on the wind.', how: 'Hold Space while falling. The rocks out at sea are within reach from the summit.', howTouch: 'Hold Jump while falling. The rocks out at sea are within reach from the summit.' },
-  theme: { top: '#173f6e', low: '#8fe3dc', ground: '#5fa8a0', rim: '#456f80', accent: '#7dffe0', sun: '#eafcff' },
+  theme: { top: '#173f6e', low: '#8fe3dc', ground: '#5fa8a0', rim: '#456f80', accent: '#7dffe0', sun: '#eafcff', air: 'bubbles' },
   format: 'ACT Science (optional): 40 questions in 40 minutes, about 60 seconds each.', pace: 60,
   steps: [
     { id: 'graph', name: 'The Crystal Graph', hook: 'Two flowers, six temperatures. Can you pull one exact answer out of twelve crystals?', Play: Graph,

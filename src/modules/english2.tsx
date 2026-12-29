@@ -143,7 +143,7 @@ export const english2: Module = {
   greeting: 'In this hall every word calls out and waits for its match. If the wrong word answers, the echo comes back sour.',
   boss: { id: 'bell', name: 'The Cracked Bell', taunt: 'Each of us are ringing. Or is ringing? You hesitated.' },
   relic: { name: 'Pepper the kitten', gives: 'A seal point kitten who was trapped in the bell. She will follow you around the island.', how: 'Go outside and see who is waiting.', kitten: 'seal' },
-  theme: { top: '#46338f', low: '#f0b8d2', ground: '#9a86c4', rim: '#6b5a94', accent: '#ffd36b', sun: '#ffe6d8' },
+  theme: { top: '#46338f', low: '#f0b8d2', ground: '#9a86c4', rim: '#6b5a94', accent: '#ffd36b', sun: '#ffe6d8', air: 'petals' },
   format: 'Agreement, apostrophes and verb tense appear in nearly every ACT English passage.', pace: 42,
   steps: [
     { id: 'slash', name: 'Slash the Vines', hook: 'The box of old maps is heavy, or are heavy? What is the verb really listening to?', Play: Slash,

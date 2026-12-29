@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { CatFace, COATS } from '../engine/Cat'
 import { sfx } from '../engine/audio'
+import { Dial } from '../lesson/ui'
 import { RuleCard } from '../lesson/Lesson'
 import { CAPES, HATS, priceOf } from '../catalog'
 import { nightPool } from '../lesson/Lesson'
@@ -103,10 +104,11 @@ function Tailor() {
 
 function Settings() {
   const g = useGame(), [sure, setSure] = useState(false)
-  const row = (k: 'sound' | 'music', t: string) => <label className="toggle"><span>{t}</span><input type="checkbox" checked={g[k]} onChange={e => useGame.setState({ [k]: e.target.checked })} /></label>
+  const dial = (k: 'soundVol' | 'musicVol', t: string) => <Dial id={k} label={t} value={g[k]} min={0} max={10} show={g.muted ? 'Muted' : g[k] ? g[k] * 10 + '%' : 'Off'} onChange={n => { useGame.setState({ [k]: n, muted: false }); if (k === 'soundVol') sfx('chime') }} />
   return (
     <Sheet title="Settings">
-      {row('sound', 'Sound effects')}{row('music', 'Music')}
+      <div className="mix">{dial('musicVol', 'Music')}{dial('soundVol', 'Sound effects')}</div>
+      <label className="toggle"><span>Mute everything<small>{touchy() ? 'The speaker button does this from any screen. If you hear nothing, check the silent switch on the side of your device.' : 'The speaker button and the N key do this from any screen.'}</small></span><input type="checkbox" checked={g.muted} onChange={e => { useGame.setState({ muted: e.target.checked }); sfx('chime') }} /></label>
       <label className="toggle"><span>Rich graphics<small>Glow, shadows and dense grass. Turn this off if the game feels slow.</small></span><input type="checkbox" checked={g.quality === 'high'} onChange={e => useGame.setState({ quality: e.target.checked ? 'high' : 'low' })} /></label>
       <p>Progress is saved in this browser as you play.</p><button className="btn" onClick={() => g.open('save')}>Save and move to another device</button>
       <div className="row"><button className="btn quiet" onClick={() => g.go('title')}>Title screen</button>
@@ -130,6 +132,7 @@ const Help = () => {
         <dt><kbd>Space</kbd></dt><dd>Jump</dd>
         <dt><kbd>E</kbd></dt><dd>Enter a shrine or talk</dd>
         <dt><kbd>M</kbd> <kbd>G</kbd> <kbd>C</kbd></dt><dd>Map, games and codex</dd>
+        <dt><kbd>N</kbd></dt><dd>Sound on or off</dd>
       </dl>}
       <p>Each beam of light marks a shrine. Inside, solve puzzles to find codex pages, then duel the guardian for a relic. Every relic changes how you move, so places you could not reach open up.</p>
       <button className="btn" onClick={() => useGame.getState().open(null)}>Start exploring</button>

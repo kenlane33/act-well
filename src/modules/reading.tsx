@@ -213,7 +213,7 @@ export const reading: Module = {
   greeting: 'These stones hold one short story. We will walk through it four times, and each time you will see something you missed.',
   boss: { id: 'moth', name: 'The Inkmoth', taunt: 'I feed on half-remembered lines. You did look back at the text, did you not?' },
   relic: { name: 'Lantern Eye', gives: 'It reveals hidden moonfish all over the island.', how: 'Look for violet glimmers that were not there before.' },
-  theme: { top: '#3a2f86', low: '#e3a9c9', ground: '#6f6a9e', rim: '#504a78', accent: '#c8a6ff', sun: '#ffe1d0' },
+  theme: { top: '#3a2f86', low: '#e3a9c9', ground: '#6f6a9e', rim: '#504a78', accent: '#c8a6ff', sun: '#ffe1d0', air: 'papers' },
   format: 'ACT Reading: 36 questions in 40 minutes, about 67 seconds each, including reading time.', pace: 67,
   steps: [
     { id: 'jobs', name: 'Four Stones', hook: 'Good readers remember what each paragraph does, not everything it says. What does each stone do?', Play: Jobs,

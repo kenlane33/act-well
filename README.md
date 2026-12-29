@@ -62,11 +62,30 @@ There is no account and no server, so devices do not sync by themselves.
 
 | Folder | What is in it |
 | --- | --- |
-| `src/engine` | Cel shading, camera, cats, sound |
+| `src/engine` | Cel shading, camera, cats, particles, music and sound |
 | `src/lesson` | Chamber flow, duels, guardians, shared controls |
 | `src/modules` | The learning content. `bank.tsx` holds extra questions for every hall |
 | `src/games` | The festival games. `data.ts` holds everything they ask |
 | `src/world` | The island, menus and save screen |
+
+## How it sounds
+
+There are no recordings. `voices.ts` works out plucked strings, a piano, bells and drums sample by sample, and `audio.ts` adds a flute, horns, strings, a stone hall of reverb, and every effect. All of it is original.
+
+- **Tunes** are written as text in `score.ts`: a note, a colon, and a length in beats. Each shrine has one, and so do the island, the campfire, the festival, the Moon Gate and duels. Layers drop in and out so that a loop does not wear thin.
+- **Solving a chamber** plays a short rising tune in the key of the music, which steps aside for it. Right answers in a row climb a scale.
+- **Volumes** for music and effects are in Settings. The speaker button on every screen, or the N key, mutes everything. These stay with the device and are not part of a save code.
+
+## Particles
+
+`src/engine/particles.tsx` has two tools, both moved by the graphics card:
+
+```tsx
+<Particles kind="fireflies" n={40} r={20} h={5} />     // always in the air
+emit('confetti', [0, 2, 0], { n: 40 })                 // happens once, from anywhere in the code
+```
+
+To add a look, add a line to `LOOKS` or `BURSTS`. Light graphics and reduced motion use fewer.
 
 ## How it is drawn
 

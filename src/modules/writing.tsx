@@ -224,7 +224,7 @@ export const writing: Module = {
   greeting: 'An essay is not poured out. It is forged, one hot piece at a time. Bring me an opinion and we will put an edge on it.',
   boss: { id: 'page', name: 'The Blank Page', taunt: 'Forty minutes. Nothing written. I am very patient.' },
   relic: { name: 'Ember Dash', gives: 'It carries you forward in a burst of flame.', how: 'Press Shift while moving. It works in the air too.', howTouch: 'Tap Dash while moving. It works in the air too.' },
-  theme: { top: '#5b2452', low: '#ffb27a', ground: '#8a6470', rim: '#5a3f50', accent: '#ff9a3c', sun: '#ffdcb8' },
+  theme: { top: '#5b2452', low: '#ffb27a', ground: '#8a6470', rim: '#5a3f50', accent: '#ff9a3c', sun: '#ffdcb8', air: 'cinders' },
   format: 'ACT Writing (optional): 1 essay in 40 minutes, responding to an issue and three perspectives.', pace: 60,
   steps: [
     { id: 'thesis', name: 'The Thesis Blade', hook: 'What does a sentence need before it can cut?', Play: Forge,

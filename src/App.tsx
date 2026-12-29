@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { CatFace } from './engine/Cat'
-import { music, sfx } from './engine/audio'
+import { sfx } from './engine/audio'
 import { InScene, Stage } from './engine/stage'
 import { Gate, Lesson } from './lesson/Lesson'
 import { Game } from './games'
@@ -9,6 +9,7 @@ import { useGame } from './store'
 import { World } from './world/World'
 import { Hud } from './world/Hud'
 import { Panels } from './world/Panels'
+import { Band, Mute } from './world/Sound'
 import { takeLink } from './world/SavePanel'
 
 function Title() {
@@ -28,14 +29,14 @@ function Title() {
           <button className="btn big quiet" onClick={() => { sfx('tap'); g.open('save') }}>{begun ? 'Save or move' : 'I have a code'}</button>
         </div>
       </div>
+      <Mute />
       <p className="tm">An independent study game. ACT® is a registered trademark of ACT, Inc., which is not involved in making it and does not endorse it.</p>
     </div>
   )
 }
 
 export function App() {
-  const view = useGame(s => s.view), mod = useGame(s => s.mod), game = useGame(s => s.game), toast = useGame(s => s.toast), on = useGame(s => s.music)
-  useEffect(() => { music(on && view !== 'title'); return () => music(false) }, [on, view])
+  const view = useGame(s => s.view), mod = useGame(s => s.mod), game = useGame(s => s.game), toast = useGame(s => s.toast)
   useEffect(() => { takeLink(); addEventListener('hashchange', takeLink); return () => removeEventListener('hashchange', takeLink) }, [])
   return (
     <>
@@ -46,7 +47,7 @@ export function App() {
       {view === 'gate' && <Gate key="gate" />}
       {view === 'review' && <Gate key="review" review />}
       {view === 'game' && <Game key={game} />}
-      <Panels />
+      <Band /><Panels />
       {toast && <div className="toast" role="status"><CatFace coat="seal" size={36} />{toast}</div>}
     </>
   )

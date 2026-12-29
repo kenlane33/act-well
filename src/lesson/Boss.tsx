@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { flat, gem, moss } from '../engine/nature'
@@ -6,6 +6,7 @@ import { sculpt, type Blob } from '../engine/sculpt'
 import { Bob, build, huedTwo, M, Model, Move, Sign, type V3 } from '../engine/toon'
 import type { BossId } from './types'
 
+import { emit } from '../engine/particles'
 const PI = Math.PI
 /** A slanted eye: glowing almond, hot core, slit pupil. */
 const lens = (() => { const h = new THREE.Shape(); h.moveTo(-1, 0.05); h.quadraticCurveTo(-0.2, -0.95, 0.75, -0.42); h.quadraticCurveTo(1.16, 0, 1.05, 0.62); h.quadraticCurveTo(0, 0.42, -1, 0.05); const g = new THREE.ShapeGeometry(h, 10), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, 0.3 * (1 - p.getX(i) ** 2 * 0.8)); return g })()
@@ -150,9 +151,18 @@ function Kraken() { const ref = useRef<THREE.Group>(null!); useFrame(s => ref.cu
 const BOSSES: Record<BossId, () => React.ReactNode> = { splicer: Splicer, golem: Golem, moth: Moth, fog: Fog, page: Page, moon: Moon, bell: Bell, clutter: Clutter, dice: Dice, web: Web, twins: Twins, kraken: Kraken }
 
 export function Boss({ id, state }: { id: BossId; state: 'idle' | 'hit' | 'lunge' | 'gone' }) {
-  const B = BOSSES[id]
+  const B = BOSSES[id], ref = useRef<THREE.Group>(null!)
+  useEffect(() => {
+    if (state === 'idle') return
+    const at = (y: number, x = 0) => ref.current.localToWorld(new THREE.Vector3(x, y, 0.8))
+    if (state === 'hit') { emit('shard', at(2.2)); emit('ring', at(2.2), { c: '#9fe0ff' }) }
+    else if (state === 'gone') { emit('smoke', at(2), { n: 22, size: 1.3 }); emit('star', at(2.2), { n: 40, v: 1.4, size: 1.3 }); emit('confetti', at(2.4)) }
+    else { const t = setTimeout(() => emit('ember', at(1.4, -3), { n: 24, c: ['#ff8a6a', '#d0508a'], v: 1.5 }), 200); return () => clearTimeout(t) }
+  }, [state])
   return (
+    <group ref={ref}>
     <Move p={state === 'lunge' ? [-3, 0.2, 0.4] : state === 'hit' ? [0.9, 0.1, 0] : [0, 0, 0]} s={state === 'gone' ? 0.001 : state === 'hit' ? [0.85, 1.12, 0.85] : 1}
       r={state === 'hit' ? [0, 0, -0.3] : state === 'gone' ? [0, 6, 0] : [0, 0, 0]} k={state === 'gone' ? 2.5 : 8}><B /></Move>
+    </group>
   )
 }

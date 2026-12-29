@@ -135,7 +135,7 @@ export const english3: Module = {
   guide: { name: 'Sable', coat: 'seal' }, greeting: 'Here you pay for every word. The merchants who last are the ones who say it once, in the right place.',
   boss: { id: 'clutter', name: 'The Clutterbeast', taunt: 'I am large and big and huge in size, and also enormous as well.' },
   relic: { name: 'Biscuit the kitten', gives: 'A flame point kitten who was buried under all those words. He will follow you around the island.', how: 'He likes to run when you run.', kitten: 'flame' },
-  theme: { top: '#2f8fd0', low: '#fff0c8', ground: '#e0a868', rim: '#a8744c', accent: '#ff8a5c' },
+  theme: { top: '#2f8fd0', low: '#fff0c8', ground: '#e0a868', rim: '#a8744c', accent: '#ff8a5c', air: 'autumn' },
   format: 'Many ACT English questions have four grammatical choices. The shortest one that keeps the meaning often wins.', pace: 42,
   steps: [
     { id: 'balloon', name: 'The Heavy Balloon', hook: 'How many words can you throw overboard before the meaning tears?', Play: Balloon,

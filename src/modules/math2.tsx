@@ -121,7 +121,7 @@ export const math2: Module = {
   guide: { name: 'Juniper', coat: 'blue' }, greeting: 'The vault does not care how fast you calculate. It cares whether you can feel when something is fair.',
   boss: { id: 'dice', name: 'The Loaded Die', taunt: 'Up twenty percent, down twenty percent, and we are even. Would I lie to you?' },
   relic: { name: 'Mochi the kitten', gives: 'A blue point kitten who was locked in the vault. She will follow you around the island.', how: 'She has counted all your moonfish.', kitten: 'blue' },
-  theme: { top: '#20407e', low: '#ffc9a0', ground: '#c99a6a', rim: '#8a6350', accent: '#ffe07a', sun: '#ffe9d0' },
+  theme: { top: '#20407e', low: '#ffc9a0', ground: '#c99a6a', rim: '#8a6350', accent: '#ffe07a', sun: '#ffe9d0', air: 'sparkle' },
   format: 'Averages, percents and probability are some of the most dependable points in ACT Math.', pace: 67,
   steps: [
     { id: 'seesaw', name: 'The Fair Beam', hook: 'An average is one number. Why does it feel like balance?', Play: Seesaw,
