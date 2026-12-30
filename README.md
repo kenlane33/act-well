@@ -37,7 +37,7 @@ Once it has its own web address, the Save screen also shows a QR code that opens
 
 ## How it plays
 
-- **Twelve halls in five shrines.** English 3, Math 4, Reading 2, Science 2, Writing 1. That is 44 chambers and 180 questions.
+- **Fourteen halls in five shrines.** English 3, Math 5, Reading 2, Science 2, Writing 2. That is 50 chambers and 210 questions.
 - **A chamber** opens with a puzzle. Solve it by hand, and the rule appears afterwards as a codex page.
 - **The algebra bench.** AlgebraActionTiles are dropped on an equation, or tapped and then applied, and the row turns into the next one. Every step stays on the page with its operation written underneath. A tutor steps in after a detour. Open it from anywhere with `openBench({ work: { eq: "4x - 3 = 8" } })`; the maths is in `src/algebra/engine.ts` and the tutor in `coach.ts`.
 - **Stuck?** Every round has three hints: a nudge, the method, then the answer.

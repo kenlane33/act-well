@@ -12,6 +12,8 @@ import { Panels } from './world/Panels'
 import { Band, Mute } from './world/Sound'
 import { takeLink } from './world/SavePanel'
 
+declare const __VERSION__: string
+
 function Title() {
   const g = useGame()
   const begun = HALLS.some(id => g.progress[id].steps.length > 0) || g.fish.length > 0
@@ -52,7 +54,7 @@ export function App() {
       {view === 'gate' && <Gate key="gate" />}
       {view === 'review' && <Gate key="review" review />}
       {view === 'game' && <Game key={game} />}
-      <Band /><Panels />
+      <Band /><Panels /><span className="version" title={`ACT Well, version ${__VERSION__}`}>{__VERSION__}</span>
       {toast && <div className="toast" role="status"><CatFace coat="seal" size={36} />{toast}</div>}
     </>
   )

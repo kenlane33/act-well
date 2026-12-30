@@ -9,13 +9,15 @@ import { math } from './math'
 import { math2 } from './math2'
 import { math3 } from './math3'
 import { math4 } from './math4'
+import { math5 } from './math5'
 import { reading } from './reading'
 import { reading2 } from './reading2'
 import { science } from './science'
 import { science2 } from './science2'
 import { writing } from './writing'
+import { writing2 } from './writing2'
 
-const RAW: Record<HallId, Module> = { english, math, reading, science, writing, english2, english3, math2, math3, math4, reading2, science2 }
+const RAW: Record<HallId, Module> = { english, math, reading, science, writing, english2, english3, math2, math3, math4, math5, reading2, science2, writing2 }
 export const HALL_LIST: Hall[] = HALLS.map(hall => ({ ...RAW[hall], questions: [...RAW[hall].questions, ...BANK[hall]], hall }))
 export const HALLS_BY_ID = Object.fromEntries(HALL_LIST.map(h => [h.hall, h])) as Record<HallId, Hall>
 /** The first hall of each shrine, which is what stands on the island. */

@@ -214,6 +214,42 @@ export const HINTS: Record<string, string[][]> = {
     ['Write it out: 2x² · 2x² · 2x². How many 2s do you see?', 'Multiply those three 2s.', 'Set it to 8.'],
     ['Split 8 into three equal numbers that multiply to 8.', 'Those are 2, 2 and 2. The top of the fraction says to keep two of them, multiplied.', 'Set it to 4.'],
   ],
+  // Math 5
+  ways: [
+    ['Pick one hat. How many capes can go with it?', 'Each hat makes a row of 4 outfits, and there are 3 hats.', '3 × 4 = 12.'],
+    ['Decide who stands first. How many kittens are left for second place?', '4 choices, then 3, then 2, then 1. Multiply them.', '4 × 3 × 2 × 1 = 24.'],
+    ['The first cat greets 4 others. The second cat has already met the first.', 'The rows get shorter: 4, then 3, then 2, then 1.', '4 + 3 + 2 + 1 = 10.'],
+    ['How many colors are left for the second place, and for the third?', '5 choices, then 4, then 3. The order matters, so do not divide.', '5 × 4 × 3 = 60.'],
+  ],
+  leash: [
+    ['Two of the bowls are at the same height. The post is halfway between them.', 'Halfway from −1 to 5 is 2, at height 1. Now count the squares from there to a bowl.', 'Post at 2 across and 1 up, with a leash of 3.'],
+    ['Which x makes x + 3 equal zero? That is the center.', 'The center is (−3, 2). The 4 is the radius times itself.', 'Post at −3 across and 2 up, with a leash of 2.'],
+    ['The center of a circle is the middle of any diameter.', 'Average the x’s and the y’s to get (1, 1). From there to (4, 5) is 3 across and 4 up.', 'Post at 1 across and 1 up, with a leash of 5.'],
+    ['Turn x² − 4x into a square. Half of −4 is −2, so add 4.', '(x − 2)² + (y + 1)² = 4 + 4 + 1 = 9.', 'Post at 2 across and −1 up, with a leash of 3.'],
+  ],
+  shadow: [
+    ['Compare the two shadows, 3 and 12.', '12 is four times 3, so the tower is four times the post.', 'The tower is 8 tall.'],
+    ['Every shadow here is 1.5 times as long as the thing that casts it.', 'The post is 2 tall, so its shadow is 3 long. It has to end at 12.', 'Stand 9 steps from the tower.'],
+    ['How many old gardens fit along the new width?', 'Three across, and three rows of them.', '3 × 3 = 9.'],
+    ['Fill the bottom layer first. How many boxes is that?', 'The bottom layer takes 4 boxes, and there are 2 layers.', '2 × 2 × 2 = 8.'],
+  ],
+  // Writing 2
+  tug: [
+    ['Do not pull yet. Which opening admits the part that is true?', 'Then look for the ending that solves the problem of mornings, not one that repeats your view.', '“A later bell would upset some families’ mornings, but schools can open the doors early and start lessons late.”'],
+    ['Will practice really finish later? If so, say it.', 'Then find an ending about practice that helps your side.', '“Practice would indeed finish later, yet a rested team needs less time to learn the same play.”'],
+    ['“Some” is a very useful word.', 'If only some stay up later, what about everyone else?', '“Some students certainly would, but they would lose nothing, while the rest gained an hour.”'],
+  ],
+  lens: [
+    ['Look for one person and one event.', 'It should end with a result that is about learning.', 'Set the focus to “close,” where Dana fails the quiz.'],
+    ['A reader should be able to picture it, and see the danger.', 'Skip the color of the car. Find the moment when lack of sleep mattered.', 'Set the focus to “close,” where the brother nods off at the light.'],
+    ['Closer is not always better this time.', 'Stop as soon as you can see what a later bell would change.', 'Set the focus to “near,” with three children and three schools.'],
+  ],
+  judge: [
+    ['Every sentence says the same thing. What is missing?', 'There are no cases, so the weak area is Support.', 'Choose Support, then “one real case and what it shows.”'],
+    ['What is each sentence about? Say one word for each.', 'Learning, buses, driving, learning. The weak area is Order.', 'Choose Order, then join the two learning sentences and split off the rest.'],
+    ['Say it aloud. Would anyone talk like that?', 'The idea is fine but buried in words. The weak area is Language.', 'Choose Language, then “Tired students learn less than they could.”'],
+    ['After reading it, do you know what the writer believes?', 'It reports two sides and takes neither. The weak area is Ideas.', 'Choose Ideas, then “Take a side, and say why its reasons outweigh the other’s.”'],
+  ],
   // Writing
   thesis: [['Which position could somebody disagree with?', 'Pick the reason that names something exact, and the limit that gives the other side some credit.', 'Choose “do us more good than harm,” “because they let people go places they would once have avoided” and “as long as we still practice finding our own way.”']],
   fires: [['The words beside each perspective show how far away you are. All three need to be different.', 'Walk right up to one fire. That leaves two. Then lean toward one of those and away from the other.', 'Tap “closer” on One three times, “closer” on Three once, then “away” on Two once.']],

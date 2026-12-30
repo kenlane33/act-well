@@ -162,7 +162,26 @@ function Engine() {
     <group ref={cogs}>{([[-1.55, 0.95, 0.75], [1.55, 0.95, 0.75], [-1.6, 0.95, -0.95], [1.6, 0.95, -0.95]] as V3[]).map((p, i) => <group key={i} position={p}>{S(cog(), 0.03)}</group>)}</group></>
 }
 
-const BOSSES: Record<BossId, () => React.ReactNode> = { splicer: Splicer, golem: Golem, moth: Moth, fog: Fog, page: Page, moon: Moon, bell: Bell, clutter: Clutter, dice: Dice, web: Web, twins: Twins, kraken: Kraken, engine: Engine }
+const blot = () => sculpt('blot', [{ p: [0, 0, 0], r: [1.35, 1.15, 1.1], c: '#3b2a78' }, { p: [0, -0.95, 0.05], r: [1.85, 0.4, 1.45], c: '#2c1f60', k: 0.45 }, { s: 'cap', p: [0, 0.8, 0], b: [0.35, 1.75, -0.1], r: [0.6, 0.1], c: '#4a37a0', k: 0.4 }, { s: 'cap', p: [1, 0, 0.1], b: [1.95, 0.35, 0.3], r: [0.36, 0.2], c: '#3b2a78', k: 0.25, m: true }, { p: [2.02, 0.4, 0.32], r: [0.28, 0.26, 0.26], c: '#4a37a0', k: 0.12, m: true },
+  { p: [0, -0.32, 1.12], r: [0.56, 0.3, 0.3], c: '#160c38', k: 0.08, cut: true }, { p: [0, -0.32, 0.98], r: [0.6, 0.34, 0.3], c: '#160c38', paint: 0.06 }, ...([[-0.75, 0.62, 0.62, 0.26], [0.35, 0.95, 0.6, 0.16], [0.9, -0.35, 0.78, 0.2]] as const).map(([x, y, z, r]): Blob => ({ p: [x, y, z], r: [r, r, r], c: '#7d6bea', paint: 0.1 })), ...([[-1.35, -1.05, 0.95, 0.3], [1.5, -1.1, 0.7, 0.24], [0.4, -1.15, 1.4, 0.26]] as const).map(([x, y, z, r]): Blob => ({ p: [x, y, z], r: [r, r * 0.6, r], c: '#2c1f60', k: 0.25 }))], 0.06)
+const quill = () => build('quill', k => { k.add('cyl', [0.05, 0.03, 2, 8], '#fff1d4', [0, 0, 0]); k.add('cone', [0.07, 0.3, 8], '#ffcf4a', [0, -1.12, 0], [PI, 0, 0]); for (let i = 0; i < 9; i++) for (const q of [-1, 1]) k.block(0.5 - Math.abs(i - 4) * 0.05, 0.13, 0.05, i % 3 ? '#ff8a6a' : '#ffd0a0', [q * 0.2, 0.05 + i * 0.12, 0], [0, 0, q * 0.6], 0.05) })
+function Blotch() {
+  const ref = useRef<THREE.Group>(null!), q = useRef<THREE.Group>(null!)
+  useFrame(s => { const t = s.clock.elapsedTime * 2.2; ref.current.scale.set(1 + Math.sin(t) * 0.035, 1 - Math.sin(t) * 0.05, 1 + Math.sin(t) * 0.035); q.current.children.forEach((g, i) => { g.rotation.z = (i ? -1 : 1) * (0.35 + Math.sin(t * 0.8 + i) * 0.14); g.position.y = 2.35 + Math.sin(t + i * 2) * 0.12 }) })
+  return <><group ref={ref} position={[0, 1.35, 0]}>{S(blot(), 0.04)}<Eyes c="#9dffea" z={0.98} y={0.3} w={0.42} s={0.27} turn={0.25} />{[-0.3, -0.1, 0.1, 0.3].map(x => <M key={x} g="cone" a={[0.07, 0.2, 4]} c="#e8e0ff" p={[x, -0.16, 1.12]} r={[PI, 0, 0]} />)}</group>
+    <group ref={q}>{[-1, 1].map(k => <group key={k} position={[k * 2.1, 2.35, 0.35]}>{S(quill(), 0.02)}</group>)}</group><M g="ring" a={[1.9, 2.35, 40]} c="#2c1f60" op={0.75} p={[0, 0.03, 0.2]} r={[-PI / 2, 0, 0]} /></>
+}
+const owl = () => sculpt('owl', [{ p: [0, 0, 0], r: [1.05, 1.3, 0.95], c: '#a8743f' }, { p: [0, 1.25, 0.12], r: [1, 0.78, 0.85], c: '#b9834a', k: 0.25 }, { p: [0, -0.1, 0.55], r: [0.76, 0.95, 0.55], c: '#ffe6b8', paint: 0.12 }, ...[0, 1, 2].flatMap(r => [-1, 0, 1].map((q): Blob => ({ p: [q * 0.36 + (r % 2) * 0.16, 0.42 - r * 0.42, 0.95 - r * 0.04], r: [0.13, 0.1, 0.16], c: '#c98a4a', paint: 0.03 }))), { p: [0.42, 1.32, 0.78], r: [0.47, 0.47, 0.32], c: '#fff1d4', k: 0.06, m: true }, { s: 'cap', p: [0.55, 1.8, 0.1], b: [0.95, 2.45, -0.05], r: [0.32, 0.05], c: '#7a4e2a', k: 0.16, m: true }, { s: 'cap', p: [0, 1.2, 1.05], b: [0, 0.86, 1.28], r: [0.16, 0.03], c: '#ffb52e', k: 0.03 }, { s: 'cap', p: [0.12, 1.72, 0.92], b: [0.85, 1.95, 0.65], r: [0.13, 0.09], c: '#7a4e2a', k: 0.06, m: true }, { p: [0.45, -1.28, 0.55], r: [0.3, 0.13, 0.36], c: '#ffb52e', k: 0.05, m: true }], 0.055)
+const owlWing = () => sculpt('owlwing', [{ s: 'cap', p: [0, 0, 0], b: [1.1, 0.35, -0.1], r: [0.3, 0.2], c: '#7a4e2a', sq: [1, 1, 0.6] }, ...[0, 1, 2, 3, 4].map((i): Blob => ({ s: 'cap', p: [0.25 + i * 0.24, 0.02 + i * 0.07, 0], b: [0.35 + i * 0.36, -1.15 + i * 0.22, -0.05], r: [0.19, 0.1], c: i % 2 ? '#a8743f' : '#8a5a30', k: 0.05, sq: [1, 1, 0.55] }))], 0.05)
+function Owl() {
+  const w = useRef<THREE.Group>(null!), ring = useRef<THREE.Group>(null!)
+  useFrame(s => { const t = s.clock.elapsedTime; w.current.children.forEach((g, i) => { g.rotation.z = (i ? -1 : 1) * (0.1 + Math.sin(t * 2.4) * 0.3) }); ring.current.rotation.z = t * 0.25 })
+  return <Bob h={0.14} position={[0, 2, 0]}>{S(owl(), 0.04)}<Eyes c="#ffd24a" z={1.02} y={1.32} w={0.42} s={0.3} turn={0.12} />
+    <group ref={w}>{[-1, 1].map(k => <group key={k} position={[k * 0.85, 0.55, -0.05]}><group scale={[k, 1, 1]}>{S(owlWing(), 0.03)}</group></group>)}</group>
+    <group position={[0, 0.7, -0.95]} ref={ring}><M g="torus" a={[2.25, 0.09, 8, 60]} c="#ffcf4a" o={0.02} />{Array.from({ length: 24 }, (_, i) => { const a = i / 24 * PI * 2, big = i % 6 === 0; return <M key={i} a={[big ? 0.12 : 0.06, big ? 0.42 : 0.24, 0.06]} c={big ? '#ff8a5a' : '#ffe9a8'} p={[Math.sin(a) * 2.05, Math.cos(a) * 2.05, 0]} r={[0, 0, -a]} /> })}</group></Bob>
+}
+
+const BOSSES: Record<BossId, () => React.ReactNode> = { splicer: Splicer, golem: Golem, moth: Moth, fog: Fog, page: Page, moon: Moon, bell: Bell, clutter: Clutter, dice: Dice, web: Web, twins: Twins, kraken: Kraken, engine: Engine, blot: Blotch, owl: Owl }
 
 export function Boss({ id, state }: { id: BossId; state: 'idle' | 'hit' | 'lunge' | 'gone' }) {
   const B = BOSSES[id], ref = useRef<THREE.Group>(null!)

@@ -23,7 +23,7 @@ export interface Question {
   /** Why each choice is right or wrong, in choice order. */
   why: [string, string, string, string]
 }
-export type BossId = 'splicer' | 'golem' | 'moth' | 'fog' | 'page' | 'moon' | 'bell' | 'clutter' | 'dice' | 'web' | 'twins' | 'kraken' | 'engine'
+export type BossId = 'splicer' | 'golem' | 'moth' | 'fog' | 'page' | 'moon' | 'bell' | 'clutter' | 'dice' | 'web' | 'twins' | 'kraken' | 'engine' | 'blot' | 'owl'
 /** `kitten`: a follower instead of a power. `howTouch`: the same help for touch screens. */
 export interface Relic { name: string; gives: string; how: string; howTouch?: string; kitten?: Coat }
 export interface Module {

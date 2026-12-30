@@ -123,7 +123,7 @@ export function Duel({ questions, theme, boss, bossName, pace, onDone, onQuit }:
         </div>
         {q.passage}
         <div className="stem">{q.stem}</div>
-        {!told && /^m[bcd]?\d/.test(q.id) && <TilesButton key={q.id} work={WORK[q.id]} ask={{ stem: plain(q.stem), choices: q.choices }} back="Back to the question">{WORK[q.id] ? 'Work it out with tiles' : 'Open the algebra bench'}</TilesButton>}
+        {!told && /^m[b-e]?\d/.test(q.id) && <TilesButton key={q.id} work={WORK[q.id]} ask={{ stem: plain(q.stem), choices: q.choices }} back="Back to the question">{WORK[q.id] ? 'Work it out with tiles' : 'Open the algebra bench'}</TilesButton>}
         <ol className="choices">
           {q.choices.map((c, i) => {
             const cls = told ? (i === q.answer ? ' right' : i === pick ? ' wrong' : ' dim') : pick === i ? ' on' : ''

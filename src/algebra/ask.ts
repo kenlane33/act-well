@@ -53,7 +53,7 @@ export function pieces(text: string): Piece[] {
     if (!whole) for (let j = i; j < bits.length; j += 2) {
       const t = bits.slice(i, j + 1).map(b => b.mid).join(' '), v = value(t)
       if (v !== null) { best = j + 1; got = v }
-      if (bits[j].post || !bits[j + 1] || bits[j + 1].pre || bits[j + 1].post || !JOIN.test(bits[j + 1].mid)) break
+      if (bits[j].post || !bits[j + 1] || bits[j + 1].pre || bits[j + 1].post || !JOIN.test(bits[j + 1].mid) || bits[j + 2]?.pre || /^(sin|cos|tan)\(/.test(bits[j + 3]?.mid ?? '')) break
     }
     if (i && !bits[i].mid.startsWith('\u0000')) say(' ')
     if (got === null) { say((bits[i].pre + bits[i].mid + bits[i].post).replace('\u0000', '-')); i++; continue }
