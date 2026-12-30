@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { Hero, restAnim } from '../engine/Cat'
 import { sfx } from '../engine/audio'
 import { mat, M, Move, Sign } from '../engine/toon'
+import { bench } from '../algebra/Rounds'
 import type { Module, PlayProps } from '../lesson/types'
 import { Dial, Help, Say, Scene, Tally, type Note } from '../lesson/ui'
 
@@ -263,6 +264,14 @@ export const math: Module = {
     { id: 'tales', name: 'Staircase Stories', hook: 'In a word problem, which number is the slope?', Play: Tales,
       rule: { title: 'Start and rate', body: 'The number that repeats (per, each, every) is the slope. The number you have before anything happens is the intercept.',
         example: 'A plan costs $15 plus $4 per visit: C = 4v + 15.', trap: 'Using the numbers in the order they appear. Stories often give the rate first.' } },
+    { id: 'bench', name: 'The Balance Bench', hook: 'An equation is a level beam. What can you do to it without tipping it?', Play: bench('bench', [
+      { eq: '4x - 3 = 8', q: 'Get x alone. Drop action tiles on the row and watch it change.', why: 'Add 3, then divide by 4: x = 11/4. The answer does not have to be a whole number.' },
+      { eq: '5x + 2x - 4 = 17', q: 'Two terms here match. You choose what to do first.', why: '7x = 21, so x = 3. Combining first or adding 4 first both work.' },
+      { eq: '3(x + 2) = 2x + 11', q: 'Now x is on both sides, and one of them is inside brackets.', why: '3x + 6 = 2x + 11, so x = 5. The 3 multiplies both terms in the brackets.' },
+      { eq: '3x + 2y = 8', for: 'y', q: 'Get y alone. The answer will have an x in it, and that is fine.', why: 'y = 4 − (3/2)x. Now the slope can be read: −3/2.' },
+    ]),
+      rule: { title: 'Both sides, every time', body: 'An equation stays true when you do the same thing to both sides. Undo whatever sits beside the letter first, then whatever multiplies it. Matching terms on one side can be combined at any time.',
+        example: '4x − 3 = 8. Add 3 to both sides: 4x = 11. Divide both sides by 4: x = 11/4.', trap: 'Dividing only part of a side. In 2y = 8 − 3x, dividing by 2 gives 4 − (3/2)x. Both terms are divided.' } },
     { id: 'mirror', name: 'Mirror Beams', hook: 'What makes two lines meet at a perfect corner?', Play: Mirrors,
       rule: { title: 'Parallel and perpendicular', body: 'Parallel lines have equal slopes. For perpendicular lines, flip the fraction and switch the sign: 2 becomes −1/2, and −3/4 becomes 4/3.',
         example: 'A line perpendicular to y = 5x − 1 has slope −1/5.', trap: 'Doing only half of it. Flipping without switching the sign gives 1/5, and that will be one of the choices.' } },

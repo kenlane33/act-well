@@ -4,6 +4,7 @@ import type * as THREE from 'three'
 import { Hero } from '../engine/Cat'
 import { sfx } from '../engine/audio'
 import { Bob, M, Move, Sign, type V3 } from '../engine/toon'
+import { bench } from '../algebra/Rounds'
 import type { Module, PlayProps } from '../lesson/types'
 import { Chips, Dial, Help, Say, Scene, Tally, type Note } from '../lesson/ui'
 
@@ -158,6 +159,13 @@ export const math3: Module = {
       rule: { title: 'SOH CAH TOA', body: 'Stand at the angle. Sine is opposite over hypotenuse. Cosine is adjacent over hypotenuse. Tangent is opposite over adjacent.', example: 'If you know one ratio, use a² + b² = c² to find the missing side, then read off the others.', trap: 'Reading the sides from the wrong corner. Put your finger on the angle first.' } },
     { id: 'lob', name: 'The Long Toss', hook: 'The equation says plus three. Why does the yarn land at minus three?', Play: Lob,
       rule: { title: 'Roots flip the sign', body: 'For x² + bx + c, find two numbers that multiply to c and add to b. Those go in the factors. The solutions are the same numbers with the opposite sign.', example: 'x² + 2x − 15 = (x + 5)(x − 3), so x = −5 or 3. The turning point is halfway between, at x = −1.', trap: 'A choice with the right numbers and the wrong signs. It is nearly always there. Plug one in to check.' } },
+    { id: 'unwrap', name: 'Unwrapping Squares', hook: 'x is wrapped inside a square. How do you get it out, and why might two come out?', Play: bench('unwrap', [
+      { eq: '(x - 3)^2 = 16', q: 'Undo the square, and watch how many equations you get.', why: 'Both 4 and −4 square to 16, so x is 7 or −1.' },
+      { eq: 'x^2 - 5x - 14 = 0', q: 'This square has a plain x beside it, so a root will not help. Make a product instead.', why: '(x + 2)(x − 7) = 0. If a product is 0, one of its parts is 0. So x is −2 or 7.' },
+      { eq: '√(x + 3) = 5', q: 'Now x is under a root. What undoes a root?', why: 'Square both sides: x + 3 = 25, so x = 22.' },
+      { eq: '√(x + 6) = x', q: 'Solve it, then watch the check at the end.', why: 'Squaring gave 3 and −2, but √4 is 2, not −2. Only 3 works.' },
+    ]),
+      rule: { title: 'Undo a square, keep both roots', body: 'Get the square alone, then take the root of both sides and keep + and −. If there is a plain x term too, get 0 on one side and factor. To undo a root, square both sides, then check your answers.', example: '(x − 3)² = 16, so x − 3 = 4 or x − 3 = −4. That gives x = 7 or x = −1.', trap: 'Keeping only the positive root. The other one is often the answer they want, or half of a pair.' } },
   ],
   questions: [
     { id: 'mc1', skill: 'Right triangles', stem: 'A 25-foot ladder leans against a wall. Its foot is 7 feet from the wall. How many feet up the wall does it reach?', choices: ['18', '24', '26', '32'], answer: 1, why: ['This subtracts the lengths. Subtract their squares.', '625 − 49 = 576, and 24² = 576.', 'This adds the squares, but the ladder is already the longest side.', 'The ladder cannot reach higher than its own length.'] },

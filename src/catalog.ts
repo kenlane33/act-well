@@ -12,6 +12,7 @@ export const STEPS = [
   'english2/slash', 'english2/post', 'english2/vane', 'english3/balloon', 'english3/rails', 'english3/mud',
   'math2/seesaw', 'math2/gates', 'math2/marbles', 'math3/rope', 'math3/corner', 'math3/lob',
   'reading2/rings', 'reading2/tone', 'reading2/keys', 'science2/dive', 'science2/wheel', 'science2/brew',
+  'math/bench', 'math3/unwrap',
 ]
 const q = (p: string, n: number, from = 1) => Array.from({ length: n }, (_, i) => p + (i + from))
 export const QUESTIONS = [...q('e', 7), ...q('m', 7), ...q('r', 7), ...q('s', 7), ...q('w', 7), ...q('eb', 7), ...q('ec', 7), ...q('mb', 7), ...q('mc', 7), ...q('rb', 7), ...q('sb', 7),

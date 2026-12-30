@@ -8,7 +8,9 @@ export type { HallId }
 export type Coat = 'seal' | 'blue' | 'chocolate' | 'lilac' | 'flame'
 export type Hat = 'none' | 'leaf' | 'wizard' | 'crown'
 export type View = 'title' | 'world' | 'lesson' | 'gate' | 'review' | 'game'
-export type Panel = null | 'map' | 'codex' | 'tailor' | 'settings' | 'help' | 'fire' | 'save' | 'games'
+export type Panel = null | 'map' | 'codex' | 'tailor' | 'settings' | 'help' | 'fire' | 'save' | 'games' | 'bench'
+/** What to put on the algebra bench. With no equation it opens on the practice shelf. */
+export interface BenchJob { work?: { eq: string; for?: string; positive?: boolean }; back?: string; onSolve?: () => void }
 export type Near = null | ModuleId | 'fire' | 'tailor' | 'gate' | 'fair'
 
 export interface Progress { steps: string[]; trial: number | null }
@@ -33,7 +35,7 @@ export interface Saved {
 }
 export interface State extends Saved {
   view: View; mod: HallId; game: GameId; panel: Panel; near: Near; toast: string | null
-  spot: [number, number] | null
+  spot: [number, number] | null; bench: BenchJob
   /** Progress read from a link, waiting for the player to accept it. */
   incoming: Saved | null
   go: (view: View, mod?: HallId) => void
@@ -99,7 +101,7 @@ export const hasBackup = () => { try { return !!localStorage.getItem(BACKUP) } c
 
 let toastTimer: ReturnType<typeof setTimeout>
 export const useGame = create<State>()(persist((set, get) => ({
-  ...blank(), view: 'title', mod: 'english', game: GAME_IDS[0], panel: null, near: null, toast: null, spot: null, incoming: null,
+  ...blank(), view: 'title', mod: 'english', game: GAME_IDS[0], panel: null, near: null, toast: null, spot: null, bench: {}, incoming: null,
   go: (view, mod) => set(s => ({ view, mod: mod ?? s.mod, panel: null, near: null })),
   open: panel => set({ panel }),
   say: toast => { clearTimeout(toastTimer); set({ toast }); toastTimer = setTimeout(() => set({ toast: null }), 3200) },

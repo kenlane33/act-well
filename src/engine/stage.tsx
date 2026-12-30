@@ -62,10 +62,10 @@ function Watch() {
 }
 
 export function Stage() {
-  const high = useGame(s => s.quality === 'high')
+  const high = useGame(s => s.quality === 'high'), still = useGame(s => s.panel === 'bench') // the bench covers the world, so save the battery
   return (
     <Guard>
-      <Canvas className="stage" flat shadows={high ? 'percentage' : false} dpr={high ? [1, 1.75] : 1}
+      <Canvas className="stage" frameloop={still ? 'demand' : 'always'} flat shadows={high ? 'percentage' : false} dpr={high ? [1, 1.75] : 1}
         gl={{ antialias: !high, powerPreference: 'high-performance' }} camera={{ fov: 45, near: 0.1, far: 420, position: [0, 5, 14] }}>
         <Wind /><Contents /><Emitted />
         {high && <Watch />}

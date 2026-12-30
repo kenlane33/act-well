@@ -38,6 +38,11 @@ function Title() {
 export function App() {
   const view = useGame(s => s.view), mod = useGame(s => s.mod), game = useGame(s => s.game), toast = useGame(s => s.toast)
   useEffect(() => { takeLink(); addEventListener('hashchange', takeLink); return () => removeEventListener('hashchange', takeLink) }, [])
+  // The right button looks around, so the browser menu stays away, except where someone might want to paste or copy.
+  useEffect(() => {
+    const menu = (e: MouseEvent) => { if (!(e.target as Element).closest?.('input:not([type=range]), textarea, a') && !getSelection()?.toString()) e.preventDefault() }
+    addEventListener('contextmenu', menu); return () => removeEventListener('contextmenu', menu)
+  }, [])
   return (
     <>
       <Stage />

@@ -10,6 +10,7 @@ import { MODULE_IDS, purse, today, touchy, useGame, type Coat, type ModuleId } f
 import { FishIcon } from './Hud'
 import { GAME_IDS } from '../catalog'
 import { GAMES, play } from '../games'
+import { Bench, openBench } from '../algebra/Bench'
 import { SavePanel } from './SavePanel'
 import { height, SHRINES } from './terrain'
 
@@ -128,7 +129,7 @@ const Help = () => {
         <dt>Enter</dt><dd>Tap the sign that appears near a shrine</dd>
       </dl> : <dl className="keys">
         <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Walk (arrow keys work too)</dd>
-        <dt>Drag</dt><dd>Look around. Scroll to zoom.</dd>
+        <dt>Drag</dt><dd>Look around, with either mouse button. Scroll to zoom.</dd>
         <dt><kbd>Space</kbd></dt><dd>Jump</dd>
         <dt><kbd>E</kbd></dt><dd>Enter a shrine or talk</dd>
         <dt><kbd>M</kbd> <kbd>G</kbd> <kbd>C</kbd></dt><dd>Map, games and codex</dd>
@@ -160,12 +161,13 @@ function Games() {
     <Sheet title="Lantern festival" wide>
       <p>Six short games. Every one trains something the ACT asks for, and the questions change each time.</p>
       <div className="games">{GAME_IDS.map(id => { const m = GAMES[id]; return (
-        <button key={id} className="room" style={{ '--accent': m.theme.accent } as React.CSSProperties} onClick={() => play(id)}><b>{m.name}</b><em>{m.trains}</em><span>{m.line}</span><small>{best[id] === undefined ? 'Not played yet' : `Best ${best[id]} of 12`}</small></button>) })}</div>
+        <button key={id} className="room" style={{ '--accent': m.theme.accent } as React.CSSProperties} onClick={() => play(id)}><b>{m.name}</b><em>{m.trains}</em><span>{m.line}</span><small>{best[id] === undefined ? 'Not played yet' : `Best ${best[id]} of 12`}</small></button>) })}
+        <button className="room" style={{ '--accent': '#7db4ee' } as React.CSSProperties} onClick={() => openBench()}><b>Algebra bench</b><em>Solving equations</em><span>Drop action tiles on a row and watch it become the next one. Practice, or bring your own equation.</span><small>A moonfish for each one you solve</small></button></div>
     </Sheet>
   )
 }
 
 export function Panels() {
   const p = useGame(s => s.panel)
-  return p === 'map' ? <MapPanel /> : p === 'codex' ? <Codex /> : p === 'tailor' ? <Tailor /> : p === 'settings' ? <Settings /> : p === 'help' ? <Help /> : p === 'fire' ? <Fire /> : p === 'save' ? <SavePanel /> : p === 'games' ? <Games /> : null
+  return p === 'map' ? <MapPanel /> : p === 'codex' ? <Codex /> : p === 'tailor' ? <Tailor /> : p === 'settings' ? <Settings /> : p === 'help' ? <Help /> : p === 'fire' ? <Fire /> : p === 'save' ? <SavePanel /> : p === 'games' ? <Games /> : p === 'bench' ? <Bench /> : null
 }

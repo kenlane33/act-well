@@ -301,7 +301,7 @@ function Player() {
     const up = (e: KeyboardEvent) => input.keys.delete(e.code), clear = () => { input.keys.clear(); input.x = input.y = 0 }
     let drag: number | null = null, px = 0, py = 0
     const el = gl.domElement
-    const pd = (e: PointerEvent) => { drag = e.pointerId; px = e.clientX; py = e.clientY }
+    const pd = (e: PointerEvent) => { drag = e.pointerId; px = e.clientX; py = e.clientY; el.setPointerCapture(e.pointerId) } // any button; held even outside the window
     const pm = (e: PointerEvent) => { if (drag !== e.pointerId) return; input.yaw -= (e.clientX - px) * 0.0052; input.pitch = Math.min(1.15, Math.max(0.05, input.pitch + (e.clientY - py) * 0.004)); px = e.clientX; py = e.clientY }
     const pu = (e: PointerEvent) => { if (drag === e.pointerId) drag = null }
     const wh = (e: WheelEvent) => { e.preventDefault(); input.dist = Math.min(18, Math.max(5, input.dist + e.deltaY * 0.008)) }

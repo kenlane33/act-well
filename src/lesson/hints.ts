@@ -67,6 +67,12 @@ export const HINTS: Record<string, string[][]> = {
     ['“Now” means hour 0.', 'The start is the fish you have now. The change is the fish you gain each hour.', 'Set the start to 1 and the change to 1.5.'],
     ['Does the candle get taller or shorter?', 'It starts at 9 inches and loses 2 every hour. A loss is a negative change.', 'Set the start to 9 and the change to −2.'],
   ],
+  bench: [
+    ['The −3 is beside the x term, and the 4 is multiplying x. Undo what is beside it first.', 'Adding undoes subtracting. After that, dividing undoes multiplying.', 'Add 3 to both sides, then divide both sides by 4.'],
+    ['5x and 2x are both x terms, so they can become one.', 'Combine them, then undo the −4, then undo the multiplying.', 'Combine 5x and 2x, add 4 to both sides, then divide both sides by 7.'],
+    ['Open the brackets so that the terms are free to move.', 'After Distribute, take 2x from both sides so that x is only on the left.', 'Distribute, subtract 2x from both sides, then subtract 6 from both sides.'],
+    ['Treat 3x as if it were a plain number. It is beside the 2y.', 'Move the 3x away first, then deal with the 2.', 'Subtract 3x from both sides, then divide both sides by 2.'],
+  ],
   mirror: [
     ['Parallel beams are equally steep. The blue one climbs 2 for every 1 across.', 'Any rise that is twice your run will do.', 'Set rise 2 and run 1.'],
     ['Blue goes 1 across and 2 up. Picture that triangle tipped over by a quarter turn.', 'When it tips, across and up trade places, and a climb becomes a fall. So use 2 across and 1 down.', 'Set rise −1 and run 2.'],
@@ -104,6 +110,12 @@ export const HINTS: Record<string, string[][]> = {
     ['Watch the bottom line of the formula as you move the dials. Make it match the equation.', 'You need two numbers that multiply to 10 and add to 7. Try the pairs that make 10.', 'Set the bowls to 2 and 5.'],
     ['The −12 means one bowl is left of zero and one is right of it.', 'Pairs that make 12: 1 and 12, 2 and 6, 3 and 4. Which pair is 1 apart?', 'Set the bowls to −3 and 4.'],
     ['The highest point is exactly halfway between the bowls.', 'From 1 to 4 is 3 steps. Go 3 more.', 'Set the bowls to 1 and 7.'],
+  ],
+  unwrap: [
+    ['The square is already alone on its side.', 'A square root undoes a square. It gives two equations, one for + and one for −.', 'Use √ of both sides, then add 3 to both sides of each equation.'],
+    ['One side is already 0, so look for a product.', 'You need two numbers that multiply to −14 and add to −5.', 'Use Factor, then Split, then move each number across.'],
+    ['Squaring undoes a square root.', 'Square both sides first. The 3 comes out from under the root.', 'Square both sides, then subtract 3 from both sides.'],
+    ['Square both sides, and an x² appears.', 'With x² and x together, get 0 on one side, then factor.', 'Square both sides, subtract x and 6 from both sides, factor, then split.'],
   ],
   // Reading
   jobs: [

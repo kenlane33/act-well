@@ -1,6 +1,9 @@
 {
-  // Cloudflare serves the built site as plain files.
+  // Cloudflare serves the built site as plain files. Set up the same way as EvoQuest.
   "name": "act-well",
+  "account_id": "0c3aa2b477a6dbe8a2ce83a7e89043e7",
   "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "routes": [{ "pattern": "aw.clarityxr.net", "custom_domain": true }],
   "assets": { "directory": "./dist" }
 }
