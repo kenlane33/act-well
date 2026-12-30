@@ -269,3 +269,8 @@ textarea { font: 400 19px/1.5 var(--book); background: var(--cream); color: var(
 
 /* version, tucked above everything in the corner */
 .version { position: fixed; z-index: 90; top: var(--st); right: 0; padding: 0 7px 3px 12px; font: 500 10px/11px var(--body, sans-serif); color: #fff; text-shadow: 0 0 2px #000, 0 0 3px #000; opacity: .5; transition: opacity .15s; cursor: default; user-select: text } .version:hover, .version:active { opacity: 1 }
+
+/* apply: beside the proposed step, and in the tutor's card */
+.now.ready .one { display: flex; flex-wrap: wrap; align-items: flex-end; row-gap: 4px } .apply { font: 700 17px/1 var(--body); min-height: 44px; padding: 0 18px; border-radius: 12px; border: 2.5px solid currentColor; color: var(--op, var(--blue)); background: #eaf3ff; animation: nudge .28s } .apply:hover { background: #cfe4fd } .now .apply { margin: 0 8px 2px 22px }
+.now.ready.spot { --op: var(--amber) } .now.ready.flip { --op: #5a4a86 } .now.spot .apply { background: #fff0dd } .now.spot .apply:hover { background: #ffe0bb } .coach .apply { justify-self: start; min-width: 120px; color: #bfe0ff; background: #1d3f68 } .coach .apply:hover { background: #28568c } @keyframes nudge { from { transform: scale(.8); opacity: 0 } }
+@media (max-width: 640px) { .now .apply { margin-left: 14px; padding: 0 13px; font-size: 16px } }

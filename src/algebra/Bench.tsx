@@ -292,8 +292,18 @@ function Table({ work, ask, write, onClose, onSolve, again, shelf, back = 'Done'
   })
 
   const lit = (i: number): Lit | undefined => held?.t === 'spot' && !busy ? { on: new Set(targets(last.line[i], held.op, aim).flatMap(t => t.on)), use: p => land(held, i, p, null) } : undefined
+  /** Where Apply puts the tile that is picked. For a one-place tile, that is the tutor's own choice or else the closest pair. */
+  const pick = useMemo<{ i: number; at?: string; on?: string[]; many?: boolean } | null>(() => {
+    if (!armed || busy || over2) return null
+    const open = last.line.map((l, i) => ({ l, i })).filter(q => last.line.length === 1 || state(q.l, aim) === 'open')
+    if (armed.t !== 'spot') return open[0] ? { i: open[0].i } : null
+    const all = open.flatMap(({ l, i }) => targets(l, armed.op, aim).map(t => ({ i, at: t.at, on: t.on }))), far = (on: string[]) => on.length < 2 ? 0 : +on[1].split('.').at(-1)! - +on[0].split('.').at(-1)!
+    const best = all.find(t => step?.move.t === 'spot' && step.move.op === armed.op && step.move.at === t.at) ?? [...all].sort((a, b) => far(a.on) - far(b.on))[0]
+    return best ? { ...best, many: all.length > 1 } : null
+  }, [armed, busy, over2, last, aim, step])
+  const apply = (i: number, e: React.MouseEvent) => { e.stopPropagation(); if (armed) play(i, armed.t === 'spot' ? { t: 'spot', op: armed.op, at: pick!.at! } : armed as Move, e.detail ? [e.clientX, e.clientY] : null) }
   /** The operation row, shown under the current row while a tile is held. */
-  const ghost = (i: number): Mark | undefined => held?.t === 'both' && !busy && (over === i || (over === null && armed && live[i].open)) ? { i, tile: held } : undefined
+  const ghost = (i: number): Mark | undefined => pick?.i === i && armed && !busy ? { i, tile: armed, on: pick.on } : held?.t === 'both' && !busy && (over === i || (over === null && armed && live[i].open)) ? { i, tile: held } : undefined
   const amts = useMemo(() => { const m = new Map<string, N>(); for (const l of live) if (l.open || live.length === 1) for (const a of amounts(l.l, op, aim)) m.set(str(a), a); return [...m.values()].slice(0, 9) }, [last, op])
   const mine = useMemo(() => { if (!own.trim()) return null; try { const l = parse(own); return l.r ? { no: 'Just an amount, without an equals sign.' } : { a: l.l } } catch (e) { return { no: (e as Error).message } } }, [own])
 
@@ -306,11 +316,11 @@ function Table({ work, ask, write, onClose, onSolve, again, shelf, back = 'Done'
   let talk: ReactNode
   if (over2) talk = null
   else if (note) talk = note.t
+  else if (armed) talk = !pick ? armed.t === 'spot' ? SPOTS[armed.op].miss : 'There is nothing left to use this on.' : pick.many ? 'Apply uses the marked place. Or tap another glowing piece.' : live.filter(l => l.open).length > 1 && armed.t !== 'spot' ? 'Apply it here, or beside the equation you want.' : <><b>{words(armed)[0]}</b>, ready to go.</>
   else if (home) talk = mind.why === 'lost' ? <>Every row here is still true, but I cannot see a short way out of this one. Row {mind.best + 1} was {rows[mind.best].d} {rows[mind.best].d === 1 ? 'tile' : 'tiles'} from the end.</> : <>You have been exploring, and nothing is broken: every row is still true. But this one is {last.d} tiles from the end, and row {mind.best + 1} was only {rows[mind.best].d}.</>
   else if (lvl >= 2 && step) talk = <>{step.nudge} <b>{step.say}</b></>
   else if (lvl === 1 && step) talk = <>{!asked && mind.why !== 'still' && 'This is drifting a little. '}{step.nudge}</>
   else if (lvl && !step) talk = 'I cannot see a short way from this row. Go back one and try another tile.'
-  else if (armed) talk = armed.t === 'spot' ? 'Now tap one of the glowing pieces.' : 'Now tap the equation.'
   else if (rows.length === 1) talk = touchy() ? 'Drag a tile onto the equation. Or tap a tile, then tap where it goes.' : 'Drag a tile onto the equation. Or click a tile, then click where it goes.'
   else talk = 'What next? Any order that is true will do.'
 
@@ -330,8 +340,7 @@ function Table({ work, ask, write, onClose, onSolve, again, shelf, back = 'Done'
         {info && <FormulaCard line={info} onClose={() => { sfx('close'); setInfo(null) }} />}
         <div key={'s' + shake} className={'now eqs' + (shake ? ' shake' : '') + (held ? ' ready ' + held.t : '')} ref={cur} role="group" aria-label={`Current row: ${line.map(l => word2(show(l))).join(' or ')}`}
           onClick={e => { if (!armed) return; const u = under(e.clientX, e.clientY); if (u) land(armed, u.i, u.p, [e.clientX, e.clientY]) }}>
-          {line.map((l, i) => <span key={i} className={'cell one' + (over === i ? ' over' : '') + (over2 && ends[i]?.c?.ok === false ? ' false' : '') + (over2 || (live[i] && !live[i].open && !half) ? ' fin' : '')}
-            {...(armed && armed.t !== 'spot' ? { tabIndex: 0, role: 'button', 'aria-label': `Use the tile on ${word2(show(l))}`, onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); land(armed, i, null, null) } } } : {})}>{i > 0 && <i className="or">or</i>}<Eq line={l} i={i} lit={half ? undefined : lit(i)} mark={half ? undefined : ghost(i)} /></span>)}
+          {line.map((l, i) => <span key={i} className={'cell one' + (over === i ? ' over' : '') + (over2 && ends[i]?.c?.ok === false ? ' false' : '') + (over2 || (live[i] && !live[i].open && !half) ? ' fin' : '')}>{i > 0 && <i className="or">or</i>}<Eq line={l} i={i} lit={half ? undefined : lit(i)} mark={half ? undefined : ghost(i)} />{pick && armed && (armed.t === 'spot' ? pick.i === i : last.line.length === 1 || live[i]?.open) && <button className="apply" aria-label={`Apply: ${words(armed)[0]}${line.length > 1 ? ', to ' + word2(show(l)) : ''}`} onClick={e => apply(i, e)}>Apply</button>}</span>)}
         </div>
         {over2 && <div className="fin-card">
           {ends.map((e, i) => <p key={i}>{e.s === 'never' ? <><b>No solution.</b> This is never true, whatever {aim.v} is.</> : e.s === 'always' ? <><b>Every number works.</b> Both sides are always equal.</> : e.c?.ok === false ? <><b>{word2(show(e.l))} is a false answer.</b> Put it back in the first row and you get {e.c.text}. Squaring can add answers like this, so always check.</> : e.c?.text ? <>Check {word2(show(e.l))}: put it back and you get <b>{e.c.text}</b>.</> : null}</p>)}
@@ -348,7 +357,7 @@ function Table({ work, ask, write, onClose, onSolve, again, shelf, back = 'Done'
         </div>
         {!over2 && <>
           <div className={'coach ' + (note?.k ?? (lvl ? 'hint' : ''))} role="status" aria-live="polite"><CatFace coat="blue" size={48} /><div><p>{talk}</p>
-            <div className="row">{home && <><button className="chip hot" onClick={() => goTo(mind.best)}>Back to row {mind.best + 1}</button><button className="chip" onClick={() => { sfx('tap'); setHush(rows.length + 2) }}>Keep exploring</button></>}
+            <div className="row">{pick && armed && <button className={'apply ' + armed.t} onClick={e => apply(pick.i, e)}>Apply</button>}{home && <><button className="chip hot" onClick={() => goTo(mind.best)}>Back to row {mind.best + 1}</button><button className="chip" onClick={() => { sfx('tap'); setHush(rows.length + 2) }}>Keep exploring</button></>}
               {!home && step && asked < 2 && <button className="chip" onClick={() => { sfx('tap'); setNote(null); setAsked(Math.min(2, Math.max(asked, lvl) + 1)) }}>{Math.max(asked, lvl) ? 'Which tile?' : 'Give me a nudge'}</button>}
               {!home && step && asked >= 2 && <button className="chip" disabled={busy} onClick={() => { setHelped(true); play(step.i, step.move, null) }}>Show me</button>}</div></div></div>
           <div className="tray">
