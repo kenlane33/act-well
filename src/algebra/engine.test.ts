@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
-import { act, amounts, evaluate, holds, lettersIn, num, parse, show, str, targets, vr, type Aim, type BothOp, type Line, type Move, type SpotOp } from './engine'
-import { check, distance, next, settled, worry } from './coach'
+import { act, amounts, evaluate, holds, lettersIn, num, parse, show, str, targets, terms, vr, type Aim, type BothOp, type Line, type Move, type SpotOp } from './engine'
+import { check, distance, formula, next, settled, worry } from './coach'
 import { LEVELS } from './problems'
 import { WORK } from './work'
 import { QUESTIONS } from '../catalog'
@@ -104,4 +104,18 @@ test('every question laid on the bench can be solved there', () => {
   for (const [id, w] of Object.entries(WORK)) { expect(QUESTIONS).toContain(id); expect({ id, ok: !!solve(w.eq, { v: parse(w.eq).r ? w.for ?? 'x' : null, positive: w.positive }) }).toEqual({ id, ok: true }) }
   const end = (id: string) => solve(WORK[id].eq, { v: WORK[id].for ?? 'x', positive: WORK[id].positive })!.row.map(show).join(' | ')
   expect(end('mc1')).toBe('h = 24'); expect(end('m2')).toBe('y = -3 + (2/3)x'); expect(end('mb4')).toBe('p = 72'); expect(end('mb1')).toBe('x = 97'); expect(end('m10')).toBe('m = 6')
+})
+test('the worked formula always ends where the tile does', () => {
+  let n = 0
+  for (let a = -4; a <= 4; a++) for (let b = -9; b <= 9; b++) for (let c = -9; c <= 9; c++) {
+    if (!a) continue
+    const line = parse(`${a}x^2 + ${b}x + ${c} = 0`), t = targets(line, 'formula', X)[0], f = formula(line)
+    expect({ a, b, c, ok: !!f }).toEqual({ a, b, c, ok: !!t }); if (!t || !f) continue
+    n++; expect(f.ends.length).toBe(t.out.length)
+    for (const e of f.ends) expect(terms(e.at(-1)!).length).toBeLessThanOrEqual(2)
+    const go = (l: ReturnType<typeof parse>['l'][]) => l.map(x => evaluate(x, {}).toFixed(9)).sort(); expect(go(f.ends.map(e => e.at(-1)!))).toEqual(go(t.out.map(o => o.r!)))
+    for (const row of [f.inside, ...f.ends]) for (const s of row) expect(evaluate(s, {})).toBeCloseTo(evaluate(row[0], {}), 8)
+  }
+  expect(n).toBeGreaterThan(1500)
+  expect(formula(parse('x^2-5x-14=0'))!.ends[0].map(e => show({ l: e, rel: '=' }))).toEqual(['(5 + 9)/2', '14/2', '7'])
 })

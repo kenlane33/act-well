@@ -1,4 +1,4 @@
-import { act, amounts, evaluate, has, holds, isNegative, letters, lettersIn, num, quad, show, str, strip, targets, terms, type Aim, type Line, type Move, type N, type SpotOp } from './engine'
+import { act, amounts, evaluate, has, holds, isNegative, letters, lettersIn, num, parse, quad, show, str, strip, targets, terms, type Aim, type Line, type Move, type N, type SpotOp } from './engine'
 
 /*
  * The tutor. `next` finds one sensible move from any row, however strange, so the distance home is always known.
@@ -164,5 +164,28 @@ export function check(first: Line, line: Line, v: string): { ok: boolean; text: 
   const ok = Number.isFinite(x) && holds(first, env)
   if (letters(val).length) return { ok, text: '' }
   return { ok, text: `${nice(swap(first.l))} ${ok ? '=' : 'is not'} ${nice(swap(first.r))}` }
+}
+
+/** The quadratic formula worked through for one row. Every step after the numbers go in is an ordinary move made by the engine. */
+export interface Formula { v: N; a: number; b: number; c: number; inside: N[]; root: N; top: number; under: number; ends: N[][]; did: SpotOp[] }
+/** Arithmetic in the order a person does it on paper: powers, products, sums, and the fraction last. */
+const tidy = (n: N, did: SpotOp[] = []): N[] => {
+  const all = [n]
+  for (let k = 0; k < 12; k++) {
+    const line: Line = { l: all.at(-1)!, rel: '=' }, op = (['power', 'multiply', 'root', 'combine', 'divide'] as SpotOp[]).find(o => targets(line, o, { v: null }).length)
+    if (!op) break
+    const r = act(line, { t: 'spot', op, at: targets(line, op, { v: null })[0].at }, { v: null })
+    if ('no' in r) break
+    all.push(r.out[0].l); did.push(op)
+  }
+  return all
+}
+export function formula(line: Line): Formula | null {
+  const Z = (line.r && zero(line.r) && quad(line.l)) || (zero(line.l) && line.r && quad(line.r))
+  if (!Z || Z.c.some(c => c[1] !== 1)) return null
+  const [a, b, c] = Z.c.map(x => x[0]), did: SpotOp[] = [], inside = tidy(parse(`(${b})^2 - 4*(${a})*(${c})`).l, did), D = inside.at(-1)!
+  if (D.k !== 'num' || D.n < 0) return null
+  const root = tidy({ k: 'root', a: [D] }).at(-1)!, end = (s: string) => tidy(parse(`(${-b} ${s} ${str(root)})/(${2 * a})`).l)
+  return { v: Z.v, a, b, c, did, inside, root, top: -b, under: 2 * a, ends: D.n ? [end('+'), end('-')] : [tidy(parse(`(${-b})/(${2 * a})`).l)] }
 }
 export { amounts, quad, show }

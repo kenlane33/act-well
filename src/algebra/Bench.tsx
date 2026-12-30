@@ -3,8 +3,8 @@ import { CatFace } from '../engine/Cat'
 import { sfx } from '../engine/audio'
 import { calm, touchy, useGame, type BenchJob } from '../store'
 import { Mute } from '../world/Sound'
-import { check, distance, next, settled, state, word, worry, type Step } from './coach'
-import { act, amounts, isNegative, lettersIn, parse, show, str, targets, type Aim, type BothOp, type Line, type Move, type N, type SpotOp } from './engine'
+import { check, distance, formula, next, settled, state, word, worry, type Step } from './coach'
+import { act, amounts, isNegative, lettersIn, num, parse, show, str, targets, type Aim, type BothOp, type Line, type Move, type N, type SpotOp } from './engine'
 import { LEVELS, problem, type Work } from './problems'
 
 /* AlgebraActionTiles. Open it from anywhere with openBench({ work: { eq: '4x - 3 = 8' } }). */
@@ -128,6 +128,33 @@ function lineUp(sheet: HTMLElement, now: HTMLElement) {
   for (const el of [...past, now]) { const at = plan(el.children.length, f, p); el.style.setProperty('--l', at.x + 'px'); el.style.setProperty('--rel', at.rel + 'px'); el.style.setProperty('--cell', W / el.children.length + 'px'); el.closest('.step')?.classList.toggle('tight', !at.ok || (narrow && el.children.length > 1)) }
 }
 
+/* ---- the quadratic formula, filled in and worked out ---- */
+function FormulaCard({ line, onClose }: { line: Line; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null), f = useMemo(() => formula(line), [line])
+  useEffect(() => { ref.current?.showModal() }, [])
+  if (!f) return null
+  const X = ({ n }: { n: N }) => <span className="ex">{isNegative(n) && n.k !== 'sum' && '−'}<Ex n={n} at="f" neg={isNegative(n) && n.k !== 'sum'} /></span>
+  const V = ({ k, bare }: { k: 'a' | 'b' | 'c'; bare?: boolean }) => <b className={'k' + k}>{bare ? word(num(f[k])) : `(${word(num(f[k]))})`}</b>, L = ({ k }: { k: 'a' | 'b' | 'c' }) => <b className={'va k' + k}>{k}</b>
+  const Whole = ({ top, root, low }: { top: ReactNode; root: ReactNode; low: ReactNode }) => <span className="maths"><X n={f.v} /><span className="is">=</span><span className="fr big"><span>{top}<span className="is">±</span>{root}</span><span>{low}</span></span></span>
+  const Rt = ({ children }: { children: ReactNode }) => <span className="rt">√<span>{children}</span></span>
+  const D = f.inside.at(-1)!, top = <X n={num(f.top)} />, low = <X n={num(f.under)} />, long = Math.max(...f.ends.map(e => e.length))
+  const Row = ({ note, children }: { note: ReactNode; children: ReactNode }) => <li><div>{children}</div><p>{note}</p></li>
+  return (
+    <dialog ref={ref} className="formula-card" aria-label="How the quadratic formula worked" onClose={onClose} onKeyDown={e => e.stopPropagation()} onClick={e => { if (e.target === ref.current) ref.current.close() }}>
+      <header><h2>The formula, filled in</h2><button className="btn small" onClick={() => ref.current?.close()}>Close</button></header>
+      <ol>
+        <Row note={<>Read off <L k="a" />, <L k="b" /> and <L k="c" />, signs included: <V k="a" bare /> with {word(f.v)}², <V k="b" bare /> with {word(f.v)}, <V k="c" bare /> alone.</>}><span className="maths"><Eq line={line} i={0} /></span></Row>
+        <Row note="This works for every quadratic that equals 0."><Whole top={<>−<L k="b" /></>} root={<Rt><L k="b" /><sup>2</sup>&nbsp;−&nbsp;4<L k="a" /><L k="c" /></Rt>} low={<>2<L k="a" /></>} /></Row>
+        <Row note="Put the numbers in. Brackets keep the signs safe."><Whole top={<>−<V k="b" /></>} root={<Rt><V k="b" /><sup>2</sup>&nbsp;−&nbsp;4<V k="a" /><V k="c" /></Rt>} low={<>2<V k="a" /></>} /></Row>
+        {f.inside.slice(1).map((n, k) => <Row key={k} note={k === f.inside.length - 2 ? <>The number under the root is {word(n)}. {D.k === 'num' && D.n === 0 ? 'It is 0, so there is one answer.' : 'It is positive, so there are two answers.'}</> : f.did[k] === 'power' ? 'Work under the root first. A square is never negative.' : 'Multiply 4, a and c. Watch the sign.'}><Whole top={top} root={<Rt><X n={n} /></Rt>} low={low} /></Row>)}
+        {f.root.k !== 'root' && f.ends.length > 1 && <Row note={f.root.k === 'num' ? 'The root is a whole number, so this one would have factored too.' : 'Pull the square number out of the root.'}><Whole top={top} root={<X n={f.root} />} low={low} /></Row>}
+        {Array.from({ length: long }, (_, k) => <Row key={'e' + k} note={k === long - 1 ? <b>{f.ends.length > 1 ? 'Both are answers.' : 'That is the answer.'}</b> : k === 0 ? f.ends.length > 1 ? 'Split ±: once with +, once with −.' : 'Nothing is left of the root.' : 'Tidy up.'}>
+          <span className="maths ends">{f.ends.map((e, i) => <span key={i}>{i > 0 && <i>or</i>}<X n={f.v} /><span className="is">=</span><X n={e[Math.min(k, e.length - 1)]} /></span>)}</span></Row>)}
+      </ol>
+    </dialog>
+  )
+}
+
 /* ---- the bench ---- */
 interface Row { line: Line[]; via?: Mark; d: number | null }
 type Note = { t: ReactNode; k: 'hint' | 'bad' | 'good' } | null
@@ -186,7 +213,7 @@ function Table({ work, onClose, onSolve, again, shelf, back = 'Done', paid }: { 
   const [rows, setRows] = useState<Row[]>(() => [row([first])]), [half, setHalf] = useState<{ line: Line[]; via: Mark } | null>(null)
   const [op, setOp] = useState<'add' | 'sub' | 'mul' | 'div'>('add'), [own, setOwn] = useState(''), [armed, setArmed] = useState<Tile | null>(null)
   const [drag, setDrag] = useState<{ tile: Tile; x: number; y: number } | null>(null), [over, setOver] = useState<number | null>(null)
-  const [note, setNote] = useState<Note>(null), [asked, setAsked] = useState(0), [idle, setIdle] = useState(0), [hush, setHush] = useState(0), [helped, setHelped] = useState(false), [tiles, setTiles] = useState(0), [shake, setShake] = useState(0)
+  const [note, setNote] = useState<Note>(null), [asked, setAsked] = useState(0), [idle, setIdle] = useState(0), [hush, setHush] = useState(0), [helped, setHelped] = useState(false), [tiles, setTiles] = useState(0), [shake, setShake] = useState(0), [info, setInfo] = useState<Line | null>(null)
   const cur = useRef<HTMLDivElement>(null), sheet = useRef<HTMLDivElement>(null), layer = useRef<HTMLDivElement>(null), snap = useRef<{ was: Piece[]; from: [number, number] | null } | null>(null), start = useRef<{ x: number; y: number; id: number } | null>(null), dragged = useRef(false), solved = useRef(false), timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const last = rows.at(-1)!, line = half?.line ?? last.line, over2 = settled(last.line, aim) && !half, busy = !!half
   const held = drag?.tile ?? armed
@@ -274,7 +301,9 @@ function Table({ work, onClose, onSolve, again, shelf, back = 'Done', paid }: { 
         <ol className="past">{rows.slice(0, half ? undefined : -1).map((r, k) => { const via = rows[k + 1]?.via ?? half?.via; return (
           <li key={k}><button onClick={() => goTo(k)} aria-label={`Row ${k + 1}: ${r.line.map(l => word2(show(l))).join(' or ')}. ${via ? words(via.tile)[0] : ''}. Go back to here`} className={'step ' + (via?.tile.t ?? '') + (home && k === mind.best ? ' home' : '')}>
             <small>{k + 1}</small><span className="maths eqs">{r.line.map((l, i) => <span className="cell" key={i}>{i > 0 && <i className="or">or</i>}<Eq line={l} i={i} mark={via?.i === i ? via : undefined} /></span>)}</span>
-            {via && <em><span>{words(via.tile)[0]}</span><span>{words(via.tile)[1]}</span></em>}</button></li>) })}</ol>
+            {via && <em><span>{words(via.tile)[0]}</span><span>{words(via.tile)[1]}</span></em>}</button>
+            {via?.tile.t === 'spot' && via.tile.op === 'formula' && <button className="info" aria-label="See the numbers in the formula, worked out" onClick={() => { sfx('open'); setInfo(r.line[via.i]) }}>i</button>}</li>) })}</ol>
+        {info && <FormulaCard line={info} onClose={() => { sfx('close'); setInfo(null) }} />}
         <div key={'s' + shake} className={'now eqs' + (shake ? ' shake' : '') + (held ? ' ready ' + held.t : '')} ref={cur} role="group" aria-label={`Current row: ${line.map(l => word2(show(l))).join(' or ')}`}
           onClick={e => { if (!armed) return; const u = under(e.clientX, e.clientY); if (u) land(armed, u.i, u.p, [e.clientX, e.clientY]) }}>
           {line.map((l, i) => <span key={i} className={'cell one' + (over === i ? ' over' : '') + (over2 && ends[i]?.c?.ok === false ? ' false' : '') + (over2 || (live[i] && !live[i].open && !half) ? ' fin' : '')}
