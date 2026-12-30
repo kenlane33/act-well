@@ -261,3 +261,8 @@ textarea { font: 400 19px/1.5 var(--book); background: var(--cream); color: var(
 }
 @media (min-width: 640px) and (max-width: 900px) and (max-aspect-ratio: 6/5) { .tray { grid-template-columns: 1fr 1fr; align-items: start } }
 @media (max-height: 520px) and (min-aspect-ratio: 6/5) { .bench { padding: 8px; gap: 8px; grid-template-columns: minmax(0, 1fr) 46vw } .paper { padding: 10px 14px } .tools { gap: 7px } .aat { min-height: 44px; font-size: 19px } .aat.wide { font-size: 16px } }
+
+/* the question, brought along */
+.bit { white-space: nowrap } .ask { font-size: 15px; font-weight: 400; line-height: 1.6; color: #5a4350 } .shelf .ask { color: var(--cream) } .ask p { text-wrap: pretty } .ask ol { list-style: none; display: flex; flex-wrap: wrap; gap: 0 16px } .ask li > b { color: #8a6f7a; font-size: 13px } .shelf .ask li > b { color: var(--dim) }
+.ask button { font: inherit; font-weight: 500; color: var(--blue); background: #e3effc; border-radius: 6px; padding: 1px 6px; min-height: 0; line-height: 1.35; position: relative } .ask button::after { content: ''; position: absolute; inset: -5px -2px } .ask button:hover { background: #c5defa } .shelf .ask button { background: #2b4a72; color: #e2f0ff } .shelf .ask button:hover { background: #3a639a }
+.keys { display: flex; flex-wrap: wrap; gap: 6px } .keys button { flex: 1 0 40px; max-width: 64px; min-height: 42px; border-radius: 9px; background: var(--seal3); font: 700 20px var(--book) } .keys button:hover { background: #674657 }

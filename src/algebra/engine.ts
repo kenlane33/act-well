@@ -136,6 +136,8 @@ export function holds(l: Line, env: Record<string, number>) {
 
 /* ---- reading what someone typed ---- */
 export function parse(text: string): Line {
+  const apart = /(\d)\s+(?=\d)/.exec(text)
+  if (apart) throw new SyntaxError('Two numbers are side by side. Put a sign such as + or = between them.')
   const s = text.replace(/\s+/g, '').replace(/[−–]/g, '-').replace(/[×·⋅]/g, '*').replace(/÷/g, '/').replace(/²/g, '^2').replace(/³/g, '^3').replace(/sqrt/gi, '√').replace(/<=/g, '≤').replace(/>=/g, '≥')
   let i = 0
   const oops = (t: string): never => { throw new SyntaxError(t) }
@@ -145,7 +147,7 @@ export function parse(text: string): Line {
     if (c === '√') { i++; return { k: 'root', a: [atom()] } }
     const m = /^(\d+)(?:\.(\d+))?/.exec(s.slice(i))
     if (m) { i += m[0].length; const f = m[2] ?? ''; if (m[1].length + f.length > 9) oops('That number is too long for the bench.'); return num(+(m[1] + f), 10 ** f.length) }
-    if (c && /[a-zA-Z]/.test(c)) { i++; return vr(c) }
+    if (c && /[a-zA-Zπθ]/.test(c)) { i++; return vr(c) }
     return oops(c ? `The bench cannot read “${c}” there.` : 'Something is missing at the end.')
   }
   const factor = (): N => {
@@ -160,7 +162,7 @@ export function parse(text: string): Line {
     for (;;) {
       if (s[i] === '*') { i++; n = mul([n, factor()]) }
       else if (s[i] === '/') { i++; const b = factor(); if (isNum(b, 0)) oops('Nothing can be divided by 0.'); n = n.k === 'num' && b.k === 'num' && n.d === 1 && b.d === 1 && b.n > 1 && gcd(n.n, b.n) === 1 ? num(n.n, b.n) : fix({ k: 'div', a: [n, b] }) }
-      else if (s[i] && /[\da-zA-Z(√]/.test(s[i])) n = mul([n, factor()])
+      else if (s[i] && /[\da-zA-Zπθ(√]/.test(s[i])) n = mul([n, factor()])
       else return n
     }
   }

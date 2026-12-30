@@ -5,6 +5,7 @@ import { calm, touchy, useGame, type BenchJob } from '../store'
 import { Mute } from '../world/Sound'
 import { check, distance, formula, next, settled, state, word, worry, type Step } from './coach'
 import { act, amounts, isNegative, lettersIn, num, parse, show, str, targets, type Aim, type BothOp, type Line, type Move, type N, type SpotOp } from './engine'
+import { insert, pieces as cut, type Ask, type Piece as Bit } from './ask'
 import { LEVELS, problem, type Work } from './problems'
 
 /* AlgebraActionTiles. Open it from anywhere with openBench({ work: { eq: '4x - 3 = 8' } }). */
@@ -160,7 +161,7 @@ interface Row { line: Line[]; via?: Mark; d: number | null }
 type Note = { t: ReactNode; k: 'hint' | 'bad' | 'good' } | null
 
 export function Bench() {
-  const job = useGame(s => s.bench), [work, setWork] = useState<Work | null>(job.work ?? null), [level, setLevel] = useState<string | null>(null), [n, setN] = useState(0)
+  const job = useGame(s => s.bench), [work, setWork] = useState<Work | null>(job.work ?? null), [level, setLevel] = useState<string | null>(null), [n, setN] = useState(0), [seed, setSeed] = useState('')
   const box = useRef<HTMLDivElement>(null)
   const close = useCallback(() => { sfx('tap'); useGame.getState().open(null) }, [])
   useEffect(() => { const back = document.activeElement as HTMLElement | null; box.current?.focus(); return () => back?.focus?.() }, [])
@@ -174,39 +175,61 @@ export function Bench() {
     addEventListener('keydown', key); return () => removeEventListener('keydown', key)
   }, [])
   const deal = (l: string) => { setLevel(l); setWork(problem(l)); setN(k => k + 1) }
+  const write = (t: string) => { sfx('tap'); setSeed(t); setLevel(null); setWork(null) }
   return (
     <div className="bench" role="dialog" aria-modal="true" aria-label="Algebra bench" tabIndex={-1} ref={box}>
-      {work ? <Table key={n} work={work} onClose={close} back={job.back} onSolve={helped => { job.onSolve?.(); if (level && !helped) useGame.setState(s => ({ earned: s.earned + 1 })) }}
-        again={job.work ? null : level ? () => deal(level) : () => setWork(null)} shelf={job.work ? null : () => { setWork(null); setLevel(null) }} paid={!!level} />
-        : <Shelf onClose={close} onPick={deal} onType={w => { setLevel(null); setWork(w); setN(k => k + 1) }} />}
+      {work ? <Table key={n} work={work} ask={job.ask} onClose={close} back={job.back} onSolve={helped => { if (work === job.work) job.onSolve?.(); if (level && !helped) useGame.setState(s => ({ earned: s.earned + 1 })) }}
+        again={work === job.work ? null : level ? () => deal(level) : () => write('')} shelf={job.work && !job.ask ? null : () => write('')} write={write} paid={!!level} />
+        : <Shelf ask={job.ask} seed={seed} onClose={close} onPick={deal} onType={w => { setLevel(null); setWork(w); setN(k => k + 1) }} />}
     </div>
   )
 }
 
-function Shelf({ onPick, onType, onClose }: { onPick: (l: string) => void; onType: (w: Work) => void; onClose: () => void }) {
-  const [text, setText] = useState(''), [v, setV] = useState<string | null>(null)
+/** The question, small, with every number and expression ready to be picked up whole. */
+function AskCard({ ask, onPiece }: { ask: Ask; onPiece: (v: string) => void }) {
+  const [stem, ...choices] = useMemo(() => [ask.stem, ...ask.choices].map(cut), [ask])
+  const put = (ps: Bit[]) => ps.map((p, i) => {
+    const stop = (t = '') => /^[.,;:?!)”]+/.exec(t)?.[0] ?? '', prev = ps[i - 1]?.v !== undefined
+    return p.v === undefined ? <span key={i}>{prev ? p.t.slice(stop(p.t).length) : p.t}</span>
+      : <span key={i} className="bit"><button type="button" aria-label={`Use ${p.t}`} onClick={() => { sfx('place'); onPiece(p.v!) }}>{p.t}</button>{ps[i + 1]?.v === undefined && stop(ps[i + 1]?.t)}</span>
+  })
+  return <div className="ask"><p>{put(stem)}</p><ol>{choices.map((c, i) => <li key={i}><b>{'ABCD'[i]}</b> {put(c)}</li>)}</ol></div>
+}
+
+function Shelf({ ask, seed, onPick, onType, onClose }: { ask?: Ask; seed: string; onPick: (l: string) => void; onType: (w: Work) => void; onClose: () => void }) {
+  const [text, setText] = useState(seed), [v, setV] = useState<string | null>(null)
   const read = useMemo(() => { if (!text.trim()) return null; try { const l = parse(text); return { l, vs: lettersIn(l) } } catch (e) { return { no: (e as Error).message } } }, [text])
   const vs = read && 'vs' in read ? read.vs! : [], solve = v && vs.includes(v) ? v : vs.includes('x') ? 'x' : vs.includes('y') ? 'y' : vs[0]
+  const box = useRef<HTMLInputElement>(null), caret = useRef(seed.length), past = useRef<{ text: string; at: number; now: string }[]>([])
+  const move = (t: string, at: number) => { past.current.push({ text, at: caret.current, now: t }); caret.current = at; setText(t); if (!touchy()) { box.current?.focus(); requestAnimationFrame(() => box.current?.setSelectionRange(at, at)) } }
+  const add = (v: string) => { const r = insert(text, caret.current, v); move(r.text, r.at) }
+  const key = (k: string) => { const at = caret.current, pad = /[+−×÷=]/.test(k) ? ` ${k} ` : k; sfx('tap'); move((text.slice(0, at).trimEnd() + pad + text.slice(at).trimStart()).replace(/^ /, ''), text.slice(0, at).trimEnd().length + pad.length - (at ? 0 : pad[0] === ' ' ? 1 : 0)) }
+  /** A piece that went in whole comes out whole. */
+  const back = () => { const p = past.current.at(-1); if (p && p.now === text) { past.current.pop(); caret.current = p.at; setText(p.text); return true } past.current = []; return false }
+  const rub = () => { sfx('tap'); if (back() || !caret.current) return; const at = caret.current; caret.current = at - 1; setText(text.slice(0, at - 1) + text.slice(at)) }
   const wide = read && 'l' in read && read.l!.r && !vs.length
   return (
     <div className="shelf">
       <header><h1>Algebra bench</h1><button className="btn small" onClick={onClose}>Close</button></header>
-      <p className="hook">Drop tiles on an equation and watch each row become the next.</p>
+      {ask ? <AskCard ask={ask} onPiece={add} /> : <p className="hook">Drop tiles on an equation and watch each row become the next.</p>}
       <form className="own" onSubmit={e => { e.preventDefault(); if (read && 'l' in read && !wide) onType({ eq: text, for: solve }) }}>
-        <label htmlFor="own">Bring your own, from any question</label>
-        <div><input id="own" value={text} onChange={e => setText(e.target.value)} placeholder="4x - 3 = 8" autoComplete="off" autoCapitalize="none" spellCheck={false} /><button className="btn" disabled={!read || 'no' in read || !!wide}>Set it out</button></div>
+        <label htmlFor="own">{ask ? 'Build an equation: tap parts of the question, or type' : 'Bring your own, from any question'}</label>
+        <div><input id="own" ref={box} value={text} onChange={e => { caret.current = e.target.selectionStart ?? e.target.value.length; setText(e.target.value) }} onSelect={e => { caret.current = e.currentTarget.selectionStart ?? 0 }} onKeyDown={e => { if (e.key === 'Backspace' && e.currentTarget.selectionStart === e.currentTarget.selectionEnd && back()) e.preventDefault() }} placeholder="4x - 3 = 8" autoComplete="off" autoCapitalize="none" spellCheck={false} /><button className="btn" disabled={!read || 'no' in read || !!wide}>Set it out</button></div>
+        <div className="keys" role="group" aria-label="Signs">{['x', '+', '−', '×', '÷', '=', '(', ')', '²', '√'].map(k => <button type="button" key={k} onClick={() => key(k)}>{k}</button>)}<button type="button" aria-label="Take back" onClick={rub}>⌫</button></div>
         {vs.length > 1 && read && 'l' in read && read.l!.r && <div className="chips" role="group" aria-label="Solve for"><span className="chips-label">Solve for</span>{vs.map(x => <button type="button" key={x} className={'chip' + (x === solve ? ' on' : '')} aria-pressed={x === solve} onClick={() => setV(x)}>{x}</button>)}</div>}
         <p className="fmt" role="status">{read && 'no' in read ? read.no : wide ? 'There is no letter to solve for.' : 'Use x^2 for a square, sqrt( ) for a root and / for a fraction. Without an equals sign, you simplify.'}</p>
       </form>
+      {!ask && <>
       <h2>Or practice</h2>
       <p className="fmt">Every row is new. Solving one without “Show me” earns a moonfish.</p>
       <div className="games">{LEVELS.map(l => <button key={l.id} className="room" onClick={() => { sfx('place'); onPick(l.id) }}><b>{l.name}</b><span className="book">{l.line}</span></button>)}</div>
+      </>}
     </div>
   )
 }
 
 const POWERS: SpotOp[] = ['factor', 'split', 'power', 'root', 'formula']
-function Table({ work, onClose, onSolve, again, shelf, back = 'Done', paid }: { work: Work; onClose: () => void; onSolve: (helped: boolean) => void; again: (() => void) | null; shelf: (() => void) | null; back?: string; paid: boolean }) {
+function Table({ work, ask, write, onClose, onSolve, again, shelf, back = 'Done', paid }: { work: Work; ask?: Ask; write: (t: string) => void; onClose: () => void; onSolve: (helped: boolean) => void; again: (() => void) | null; shelf: (() => void) | null; back?: string; paid: boolean }) {
   const first = useMemo(() => parse(work.eq), [work.eq])
   const aim = useMemo<Aim>(() => ({ v: first.r ? work.for ?? (lettersIn(first).includes('x') ? 'x' : lettersIn(first)[0] ?? null) : null, positive: work.positive }), [first, work])
   const row = (line: Line[], via?: Mark): Row => ({ line, via, d: distance(line, aim) })
@@ -298,6 +321,7 @@ function Table({ work, onClose, onSolve, again, shelf, back = 'Done', paid }: { 
     <>
       <div className="paper" ref={sheet}>
         <header><h1>{goal}</h1><Mute /></header>
+        {ask && <AskCard ask={ask} onPiece={v => { if (/[=<>≤≥]/.test(v) || !first.r || over2) write(v); else { setNote(null); setIdle(0); setOwn(v) } }} />}
         <ol className="past">{rows.slice(0, half ? undefined : -1).map((r, k) => { const via = rows[k + 1]?.via ?? half?.via; return (
           <li key={k}><button onClick={() => goTo(k)} aria-label={`Row ${k + 1}: ${r.line.map(l => word2(show(l))).join(' or ')}. ${via ? words(via.tile)[0] : ''}. Go back to here`} className={'step ' + (via?.tile.t ?? '') + (home && k === mind.best ? ' home' : '')}>
             <small>{k + 1}</small><span className="maths eqs">{r.line.map((l, i) => <span className="cell" key={i}>{i > 0 && <i className="or">or</i>}<Eq line={l} i={i} mark={via?.i === i ? via : undefined} /></span>)}</span>
@@ -313,13 +337,13 @@ function Table({ work, onClose, onSolve, again, shelf, back = 'Done', paid }: { 
           {ends.map((e, i) => <p key={i}>{e.s === 'never' ? <><b>No solution.</b> This is never true, whatever {aim.v} is.</> : e.s === 'always' ? <><b>Every number works.</b> Both sides are always equal.</> : e.c?.ok === false ? <><b>{word2(show(e.l))} is a false answer.</b> Put it back in the first row and you get {e.c.text}. Squaring can add answers like this, so always check.</> : e.c?.text ? <>Check {word2(show(e.l))}: put it back and you get <b>{e.c.text}</b>.</> : null}</p>)}
           {!good.length && ends.some(e => e.c?.ok === false) && <p><b>No answer fits,</b> so there is no solution.</p>}
           <p>{tiles} {tiles === 1 ? 'tile' : 'tiles'} used. {tiles <= par ? 'That is as short as I know how.' : `I know a way in ${par}.`}{paid && !helped && ' One moonfish for you.'}</p>
-          <div className="row"><button className="btn" onClick={again ?? onClose}>{again ? (paid ? 'Another one' : 'New equation') : back}</button>{again && <button className="btn quiet" onClick={onClose}>Close</button>}</div>
+          <div className="row"><button className="btn" onClick={again ?? onClose}>{again ? (paid ? 'Another one' : 'New equation') : back}</button>{again && <button className="btn quiet" onClick={onClose}>{ask ? back : 'Close'}</button>}</div>
         </div>}
       </div>
       <aside className="tools">
         <div className="tools-top">
           <button className="btn small" disabled={rows.length < 2 || busy} onClick={undo}>Undo</button>
-          {shelf && <button className="btn small" onClick={shelf}>Practice shelf</button>}
+          {shelf && <button className="btn small" onClick={shelf}>{ask ? 'Write my own' : 'Practice shelf'}</button>}
           <button className="btn small" onClick={onClose}>Close</button>
         </div>
         {!over2 && <>

@@ -10,7 +10,7 @@ export type Hat = 'none' | 'leaf' | 'wizard' | 'crown'
 export type View = 'title' | 'world' | 'lesson' | 'gate' | 'review' | 'game'
 export type Panel = null | 'map' | 'codex' | 'tailor' | 'settings' | 'help' | 'fire' | 'save' | 'games' | 'bench'
 /** What to put on the algebra bench. With no equation it opens on the practice shelf. */
-export interface BenchJob { work?: { eq: string; for?: string; positive?: boolean }; back?: string; onSolve?: () => void }
+export interface BenchJob { work?: { eq: string; for?: string; positive?: boolean }; back?: string; ask?: { stem: string; choices: string[] }; onSolve?: () => void }
 export type Near = null | ModuleId | 'fire' | 'tailor' | 'gate' | 'fair'
 
 export interface Progress { steps: string[]; trial: number | null }

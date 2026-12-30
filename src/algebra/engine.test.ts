@@ -1,3 +1,5 @@
+import { insert, pieces, plain } from './ask'
+import { HALL_LIST } from '../modules'
 import { expect, test } from 'bun:test'
 import { act, amounts, evaluate, holds, lettersIn, num, parse, show, str, targets, terms, vr, type Aim, type BothOp, type Line, type Move, type SpotOp } from './engine'
 import { check, distance, formula, next, settled, worry } from './coach'
@@ -118,4 +120,21 @@ test('the worked formula always ends where the tile does', () => {
   }
   expect(n).toBeGreaterThan(1500)
   expect(formula(parse('x^2-5x-14=0'))!.ends[0].map(e => show({ l: e, rel: '=' }))).toEqual(['(5 + 9)/2', '14/2', '7'])
+})
+test('a question breaks into pieces that go in whole', () => {
+  const v = (s: string) => pieces(s).filter(p => p.v !== undefined).map(p => p.v)
+  expect(v('What is the slope of the line 4x − 6y = 18?')).toEqual(['4x − 6y = 18']); expect(v('A studio charges a $25 fee plus $8 for each class.')).toEqual(['25', '8'])
+  expect(v('through (−2, 7) and (4, −5)')).toEqual(['−2', '7', '4', '−5']); expect(v('If f(x) = 2x² − 3x + 1, what is x?')).toEqual(['2x² − 3x + 1', 'x'])
+  expect(v('A 25% discount on 1,000 in the ratio 3:5')).toEqual(['25/100', '1000', '3/5']); expect(v('Three notebooks and two pens cost $13. I am a cat')).toEqual(['3', '2', '13']); expect(v('A 25-foot ladder')).toEqual(['25'])
+  expect(v('tan A = 5/12. What is sin A?')).toEqual(['5/12']); expect(v('what is f(−2)?')).toEqual([])
+  expect(v('C = 8(c + 25)')).toEqual(['C = 8(c + 25)']); expect(v('y = −(5/2)x + 1')).toEqual(['y = −(5/2)x + 1']); expect(v('perpendicular to y = −(2/5)x + 3?')).toEqual(['y = −(2/5)x + 3']); expect(v('equal to (x − 3)²?')).toEqual(['(x − 3)²'])
+  expect(v('x = −2 and x = 7')).toEqual(['x = −2', 'x = 7']); expect(v('4% lower')).toEqual(['4/100'])
+  for (const m of HALL_LIST) if (m.section.includes('Math')) for (const q of m.questions) for (const s of [plain(q.stem), ...q.choices]) {
+    const ps = pieces(s); expect(ps.map(p => p.t).join('').replace(/\s+/g, ' ')).toBe(s.trim().replace(/\s+/g, ' ')); for (const p of ps) if (p.v !== undefined) parse(p.v)
+  }
+})
+test('pieces keep their value when they land in the box', () => {
+  const type = (...vs: string[]) => vs.reduce((b, v) => insert(b.text, b.at, v), { text: '', at: 0 }).text
+  expect(type('4x − 6y = 18')).toBe('4x − 6y = 18'); expect(type('25', '8')).toBe('25 8'); expect(() => parse('25 8')).toThrow('side by side'); expect(type('8', 'c')).toBe('8 c'); expect(show(parse('8 c = 16'))).toBe('8c = 16')
+  expect(insert('7 −', 3, '−2').text).toBe('7 − (−2)'); expect(insert('x =', 3, '−2').text).toBe('x = −2'); expect(insert('5 ×', 3, '2x + 1').text).toBe('5 × (2x + 1)'); expect(insert('12 ÷', 4, '3/5').text).toBe('12 ÷ (3/5)'); expect(insert('x = 4', 5, 'y = 2x + 1').text).toBe('y = 2x + 1')
 })
