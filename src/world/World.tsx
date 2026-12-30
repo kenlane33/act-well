@@ -1,3 +1,4 @@
+import { DOWN, stand, UP } from './camera'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -302,7 +303,7 @@ function Player() {
     let drag: number | null = null, px = 0, py = 0
     const el = gl.domElement
     const pd = (e: PointerEvent) => { drag = e.pointerId; px = e.clientX; py = e.clientY; el.setPointerCapture(e.pointerId) } // any button; held even outside the window
-    const pm = (e: PointerEvent) => { if (drag !== e.pointerId) return; input.yaw -= (e.clientX - px) * 0.0052; input.pitch = Math.min(1.15, Math.max(0.05, input.pitch + (e.clientY - py) * 0.004)); px = e.clientX; py = e.clientY }
+    const pm = (e: PointerEvent) => { if (drag !== e.pointerId) return; input.yaw -= (e.clientX - px) * 0.0052; input.pitch = Math.min(DOWN, Math.max(UP, input.pitch + (e.clientY - py) * 0.004)); px = e.clientX; py = e.clientY }
     const pu = (e: PointerEvent) => { if (drag === e.pointerId) drag = null }
     const wh = (e: WheelEvent) => { e.preventDefault(); input.dist = Math.min(18, Math.max(5, input.dist + e.deltaY * 0.008)) }
     addEventListener('keydown', down); addEventListener('keyup', up); addEventListener('blur', clear)
@@ -381,9 +382,9 @@ function Player() {
 
     // third-person camera
     s.look.lerp(me, s.first ? 1 : 1 - Math.exp(-9 * dt))
-    const c = Math.cos(input.pitch), want = new THREE.Vector3(s.look.x + Math.sin(input.yaw) * c * input.dist, s.look.y + 1.5 + Math.sin(input.pitch) * input.dist, s.look.z + Math.cos(input.yaw) * c * input.dist)
-    want.y = Math.max(want.y, height(want.x, want.z) + 1.1, 0.8)
-    camera.position.lerp(want, s.first ? 1 : 1 - Math.exp(-12 * dt)); camera.lookAt(s.look.x, s.look.y + 2.3, s.look.z); s.first = false
+    const aim = new THREE.Vector3(), want = stand(s.look, input.yaw, input.pitch, input.dist)
+    camera.position.lerp(aim.set(want.x, want.y, want.z), s.first ? 1 : 1 - Math.exp(-12 * dt)); camera.position.y = Math.max(camera.position.y, height(camera.position.x, camera.position.z) + 0.9) // the glide between two safe spots can still cross a hill
+    camera.lookAt(s.look.x, s.look.y + 2.3, s.look.z); camera.rotateX(want.tilt); s.first = false
 
     // pickups and doorways
     const game = useGame.getState()

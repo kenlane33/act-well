@@ -12,7 +12,7 @@ export function plain(n: ReactNode): string {
   if (Array.isArray(n)) return n.map(plain).join('')
   if (typeof n !== 'object') return String(n)
   const { type, props } = n as { type?: unknown; props?: { children?: ReactNode } }, inner = plain(props?.children)
-  return type === 'table' ? ' ' + inner.trim().replace(/[,;]$/, '') : type === 'tr' ? inner.trim().replace(/,$/, ';') + ' ' : type === 'th' ? inner + ': ' : type === 'td' ? inner + ', ' : inner
+  return type === 'sup' ? `^(${inner})` : type === 'table' ? ' ' + inner.trim().replace(/[,;]$/, '') : type === 'tr' ? inner.trim().replace(/,$/, ';') + ' ' : type === 'th' ? inner + ': ' : type === 'td' ? inner + ', ' : inner
 }
 
 const WORDS = ['two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve']
@@ -26,7 +26,7 @@ function value(t: string): string | null {
   m = /^(\d+(?:\.\d+)?)%$/.exec(t); if (m) return `${m[1]}/100`
   if (t.length === 1 && /[a-zπθ]/i.test(t)) return LETTER.test(t) ? t : null
   const v = t.replace(/^[a-z]\([a-z]\) = /, '').replace(/[$°]/g, '').replace(/(\d),(?=\d{3})/g, '$1')
-  return /\d|[²√=]/.test(v) && !/[a-zA-Z]{2}/.test(v) && reads(v) ? v : null
+  return /\d|[²√=]/.test(v) && !(v.includes('=') ? /[a-zA-Z]{3}/ : /[a-zA-Z]{2}/).test(v) && reads(v) ? v : null
 }
 /** Splits a question so that each number, letter, expression or equation is a single piece. */
 export function pieces(text: string): Piece[] {
@@ -44,7 +44,7 @@ export function pieces(text: string): Piece[] {
     // The longest run joined by signs that the bench can read, such as 4x − 6y = 18.
     let best = 0, got: string | null = null, whole = false
     // The A in tan A = 5/12 is an angle, so it stays with its word.
-    if (/^(sin|cos|tan)$/.test(bits[i - 1]?.full ?? '')) { say(' ' + bits[i].start + bits[i].full + bits[i].end); i++; continue }
+    if (/^(sin|cos|tan|log.?)$/.test(bits[i - 1]?.full ?? '')) { say(' ' + bits[i].start + bits[i].full + bits[i].end); i++; continue }
     for (let j = i; j < bits.length; j++) { // first with brackets as written, such as C = 8(c + 25)
       const v = value(bits.slice(i, j + 1).map(b => b.full).join(' '))
       if (v !== null && bits.slice(i, j + 1).some(b => b.full.includes('(')) && (j === i || /[+−=<>≤≥·]/.test(bits.slice(i, j + 1).map(b => b.full).join('')))) { best = j + 1; got = v; whole = true }

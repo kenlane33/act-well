@@ -54,3 +54,9 @@ test('volumes stay with the device, and old on or off switches carry over', () =
   const both = join(here, there)
   expect([both.soundVol, both.musicVol, both.muted]).toEqual([3, 0, true])
 })
+test('a code made before the fourth math hall still brings everything back', () => {
+  // A real code from that version. Never edit it: if this fails, people's saved codes are broken.
+  const s = decode('20P05-000JH-1054R-CH5NF-9PA9K-1HN20-FHRPF-W0E70-C0402-BJYF2-2620E-67GZ0-2YCCG-P0R00-4M5R8-SZ30S-ZS011-DHSEG-6V645-8E0S0-GG00X-ZG00W-03000-0C0TA-4CMNT-R')!, was: Record<string, [string[], number | null]> = {"english": [["lean", "lift"], null], "math": [["bench"], null], "reading": [["jobs", "proof"], 0.9], "science": [["graph"], null], "writing": [["thesis", "time"], null], "english2": [["post", "slash"], null], "english3": [["balloon", "mud"], 0.1], "math2": [["gates", "marbles"], 0.4], "math3": [["corner", "rope", "unwrap"], 0], "reading2": [["rings"], null], "science2": [["dive", "wheel"], 0.7]}
+  for (const [h, [steps, trial]] of Object.entries(was)) expect([[...s.progress[h as keyof typeof s.progress].steps].sort(), s.progress[h as keyof typeof s.progress].trial]).toEqual([steps, trial])
+  expect(s.earned).toBe(3838); expect(s.fish.length).toBe(11); expect(Object.keys(s.memory).length).toBe(87); expect(s.progress.math4).toEqual({ steps: [], trial: null })
+})

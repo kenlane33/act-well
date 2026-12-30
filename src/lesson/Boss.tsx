@@ -148,7 +148,21 @@ function Kraken() { const ref = useRef<THREE.Group>(null!); useFrame(s => ref.cu
   return <><Bob h={0.12} position={[0, 1.95, 0]}>{S(kraken(), 0.04)}<Eyes c="#ffe27a" z={0.78} y={-0.16} w={0.45} s={0.27} turn={0.4} /></Bob><group ref={ref}>{Array.from({ length: 8 }, (_, i) => <group key={i}>{S(arm(i % 2), 0.03)}</group>)}</group>
     <M g="ring" a={[1.9, 2.05, 48]} c="#8fe0ff" glow={1.2} op={0.6} p={[0, 0.03, 0]} r={[-PI / 2, 0, 0]} /><M g="ring" a={[2.4, 2.48, 48]} c="#8fe0ff" glow={1.2} op={0.4} p={[0, 0.03, 0]} r={[-PI / 2, 0, 0]} /></> }
 
-const BOSSES: Record<BossId, () => React.ReactNode> = { splicer: Splicer, golem: Golem, moth: Moth, fog: Fog, page: Page, moon: Moon, bell: Bell, clutter: Clutter, dice: Dice, web: Web, twins: Twins, kraken: Kraken }
+const boiler = () => build('boiler', k => {
+  k.raw(new THREE.CylinderGeometry(1.25, 1.25, 2.6, 28), '#c8573f', [0, 0, 0], [PI / 2, 0, 0], 1, 0.03); for (const z of [-1.1, -0.2, 0.9]) k.raw(new THREE.TorusGeometry(1.27, 0.09, 8, 36), '#ffcf4a', [0, 0, z]); k.raw(new THREE.CylinderGeometry(1.12, 1.2, 0.2, 28), '#4a3a56', [0, 0, 1.38], [PI / 2, 0, 0])
+  for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2; k.add('ball', [0.075, 8, 6], '#ffe9a8', [Math.sin(a) * 1.02, Math.cos(a) * 1.02, 1.5]) }
+  k.add('cyl', [0.3, 0.38, 1.1, 16], '#4a3a56', [0, 1.65, 0.5]).add('cyl', [0.52, 0.32, 0.34, 16], '#ffcf4a', [0, 2.3, 0.5]); k.add('ball', [0.45, 18, 12], '#ffcf4a', [0, 1.2, -0.6]); k.block(0.12, 0.5, 0.12, '#ffe9a8', [0, 1.75, -0.6])
+  k.block(2.2, 0.35, 3, '#5b4a6a', [0, -1.25, 0]); k.raw(new THREE.CircleGeometry(0.62, 24, PI, PI), '#2a1020', [0, -0.28, 1.5], [0, 0, 0], [1, 0.95, 1]); for (let i = 0; i < 5; i++) k.block(0.07, 0.62 - Math.abs(i - 2) * 0.13, 0.08, '#ffcf4a', [-0.4 + i * 0.2, -0.56 + Math.abs(i - 2) * 0.06, 1.55], [0, 0, 0], 0)
+})
+const cog = () => build('cog', k => { k.raw(new THREE.TorusGeometry(0.62, 0.15, 8, 28), '#e0a040'); for (let i = 0; i < 10; i++) { const a = i / 10 * PI * 2; k.block(0.24, 0.26, 0.26, '#ffcf4a', [Math.cos(a) * 0.86, Math.sin(a) * 0.86, 0], [0, 0, a]) } for (let i = 0; i < 3; i++) k.block(1.2, 0.12, 0.12, '#b0762c', [0, 0, 0], [0, 0, i * PI / 3]); k.add('ball', [0.2, 12, 10], '#fff1d4', [0, 0, 0.06]) })
+function Engine() {
+  const cogs = useRef<THREE.Group>(null!), body = useRef<THREE.Group>(null!), puff = useRef<THREE.Group>(null!)
+  useFrame(s => { const t = s.clock.elapsedTime; body.current.position.y = 1.95 + Math.abs(Math.sin(t * 5)) * 0.07; body.current.rotation.z = Math.sin(t * 5) * 0.025; cogs.current.children.forEach((g, i) => { g.rotation.z = t * (i % 2 ? -1.8 : 1.8) + (i % 2) * 0.31 }); puff.current.children.forEach((g, i) => { const u = (t * 0.45 + i / 4) % 1; g.position.set(Math.sin(u * 4 + i) * 0.25, 2.6 + u * 1.9, 0.5); g.scale.setScalar(0.25 + Math.sin(u * PI) * 0.8) }) })
+  return <><group ref={body} rotation={[0, -0.25, 0]}>{S(boiler())}<Eyes c="#ffb04a" z={1.58} y={0.3} w={0.44} s={0.29} turn={0} /><M g="ball" a={[0.4, 14, 10]} c="#ff8a3a" glow={1.7} p={[0, -0.5, 1.5]} s={[1.1, 0.6, 0.12]} /><group ref={puff}>{[0, 1, 2, 3].map(i => <M key={i} g="ball" a={[0.36, 12, 10]} c="#fff4ea" />)}</group></group>
+    <group ref={cogs}>{([[-1.55, 0.95, 0.75], [1.55, 0.95, 0.75], [-1.6, 0.95, -0.95], [1.6, 0.95, -0.95]] as V3[]).map((p, i) => <group key={i} position={p}>{S(cog(), 0.03)}</group>)}</group></>
+}
+
+const BOSSES: Record<BossId, () => React.ReactNode> = { splicer: Splicer, golem: Golem, moth: Moth, fog: Fog, page: Page, moon: Moon, bell: Bell, clutter: Clutter, dice: Dice, web: Web, twins: Twins, kraken: Kraken, engine: Engine }
 
 export function Boss({ id, state }: { id: BossId; state: 'idle' | 'hit' | 'lunge' | 'gone' }) {
   const B = BOSSES[id], ref = useRef<THREE.Group>(null!)

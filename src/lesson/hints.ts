@@ -194,6 +194,26 @@ export const HINTS: Record<string, string[][]> = {
     ['Testing one ingredient at a time is too slow for two tests. You can put in more than one.', 'Brew two together. Whatever happens, only two suspects are left. Then brew one of those two by itself.', 'Brew Moss with Salt. If it glows, brew Moss alone next. If it stays dark, brew Petal alone next. The notebook then leaves only one answer.'],
     ['Start with everything except one ingredient.', 'If leaving something out turns the potion dark, the glow needed it.', 'Use four tests, and leave out a different ingredient each time. The two that turn it dark are the pair.'],
   ],
+  // Math 4
+  machine: [
+    ['Feed it 0. What comes out then?', '0 gives 3, so 3 is what it adds. Now feed it 1 and 2 and see how fast the answers grow.', 'They grow by 2 each time, so it doubles the number and then adds 3.'],
+    ['Feed it 0 first, then 3 and −3.', '3 and −3 give the same answer. Which of the three starts would do that?', 'It squares the number and then adds −2.'],
+    ['The last thing the machine does is take away 4. What was there just before that?', '11 + 4 = 15, and 15 is three times the number that went in.', 'Feed it 5, because 3 · 5 − 4 = 11.'],
+    ['49 is a perfect square. Which machine probably made it, right at the end?', 'If g runs last, f must hand it a 7. What plus 3 makes 7?', 'Run f first and feed it 4. Then 4 + 3 = 7 and 7² = 49.'],
+  ],
+  stalls: [
+    ['Both baskets already hold the same number of fish.', 'Take the smaller from the bigger as they are. Two bells for 10 coins are left.', 'A bell costs 5 and a fish costs 2.'],
+    ['The lower basket has 3 fish and the top one has 1. Make them match.', 'Buy the top basket 3 times, then take away. Five bells cost 15 coins.', 'A bell costs 3 and a fish costs 5.'],
+    ['There are 2 fish in one basket and 3 in the other. Both can become 6.', 'Buy the top basket 3 times and the lower one 2 times, then take away. Five bells cost 25 coins.', 'A bell costs 5 and a fish costs 4.'],
+    ['Try to make the fish match, and watch the bells.', 'Buy the top basket 2 times, then take away. All the goods cancel, but not the coins.', 'Buy the top one 2 times, take away, and choose “impossible.”'],
+  ],
+  forge: [
+    ['The small number only says how many gems there are.', 'Put the stack of 2 on top of the stack of 3 and count.', 'Set it to 5.'],
+    ['Squared means the whole stack, times itself.', 'That is two stacks with 3 gems each.', 'Set it to 6.'],
+    ['One gem above cancels one gem below.', 'Two pairs cancel, which leaves 3 below the bar. Below the bar counts as negative.', 'Set it to −3.'],
+    ['Write it out: 2x² · 2x² · 2x². How many 2s do you see?', 'Multiply those three 2s.', 'Set it to 8.'],
+    ['Split 8 into three equal numbers that multiply to 8.', 'Those are 2, 2 and 2. The top of the fraction says to keep two of them, multiplied.', 'Set it to 4.'],
+  ],
   // Writing
   thesis: [['Which position could somebody disagree with?', 'Pick the reason that names something exact, and the limit that gives the other side some credit.', 'Choose “do us more good than harm,” “because they let people go places they would once have avoided” and “as long as we still practice finding our own way.”']],
   fires: [['The words beside each perspective show how far away you are. All three need to be different.', 'Walk right up to one fire. That leaves two. Then lean toward one of those and away from the other.', 'Tap “closer” on One three times, “closer” on Three once, then “away” on Two once.']],
